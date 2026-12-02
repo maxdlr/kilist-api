@@ -1,5 +1,5 @@
 import updateUserColumns from "@/api/users/services/updateUserColumns";
-import UnlockEntity from "@/entities/UnlockEntity";
+import skinAccess from "@/api/prizes/services/skinAccess";
 import UserEntity from "@/entities/UserEntity";
 import inTransaction from "@/helpers/inTransaction";
 import { EntityManager } from "typeorm";
@@ -12,7 +12,7 @@ const setUserSkin = (admin: UserEntity, id: number, skin: unknown, manager?: Ent
   if (!prize) throw ApiError("Pick a skin");
   return inTransaction(manager, async (m) => {
     const user = await loadUser(id, m);
-    const owned = prize.price === 0 || (await m.exists(UnlockEntity, { where: { user: { id }, prizeId: prize.id } }));
+    const owned = (await skinAccess(id, prize.skin, m)) === "allowed";
     if (!owned) throw ApiError(400, `${user.username} hasn't unlocked ${skinName(prize.skin)} yet`);
     if (user.skin !== prize.skin) {
       await updateUserColumns(id, { skin: prize.skin }, m);

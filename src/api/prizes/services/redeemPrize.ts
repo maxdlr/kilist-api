@@ -2,7 +2,7 @@ import inTransaction from "@/helpers/inTransaction";
 import TicketEntryEntity, { TicketReason } from "@/entities/TicketEntryEntity";
 import UnlockEntity from "@/entities/UnlockEntity";
 import { EntityManager } from "typeorm";
-import { findPrize } from "../catalog";
+import { canEarn, findPrize, hasPrize } from "../catalog";
 import { buildCounter, userRef } from "../helpers";
 import findOwnedPrizeIds from "./findOwnedPrizeIds";
 import lockUser from "./lockUser";
@@ -17,8 +17,11 @@ const redeemPrize = (userId: number, prizeId: string, manager?: EntityManager) =
     await lockUser(userId, m);
 
     const owned = await findOwnedPrizeIds(userId, m);
-    if (prize.price === 0 || owned.has(prize.id)) {
+    if (hasPrize(prize, owned)) {
       throw UserError(409, "prizes.alreadyOwned");
+    }
+    if (!canEarn(prize, owned)) {
+      throw UserError(409, "prizes.needsPrevious");
     }
 
     const balance = await ticketBalance(userId, m);

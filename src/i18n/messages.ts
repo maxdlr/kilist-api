@@ -85,6 +85,10 @@ const MESSAGES = {
     en: "Not enough points yet.",
     fr: "Pas encore assez de points.",
   },
+  "prizes.needsPrevious": {
+    en: "Unlock the look before this one first.",
+    fr: "Débloque d'abord le style d'avant.",
+  },
   "prizes.alreadyOwned": {
     en: "You already have this one.",
     fr: "Tu l'as déjà.",

@@ -1,5 +1,5 @@
 import { EntityManager } from "typeorm";
-import { PREMIUM_FOR_EVERYONE, prizeForSkin } from "../catalog";
+import { hasPrize, prizeForSkin } from "../catalog";
 import findOwnedPrizeIds from "./findOwnedPrizeIds";
 
 export type SkinAccess = "unknown" | "locked" | "allowed";
@@ -12,8 +12,8 @@ const skinAccess = async (
 ): Promise<SkinAccess> => {
   const prize = prizeForSkin(skin);
   if (!prize) return "unknown";
-  if (prize.price === 0 || isAdmin || PREMIUM_FOR_EVERYONE) return "allowed";
-  return (await findOwnedPrizeIds(userId, manager)).has(prize.id)
+  if (isAdmin || hasPrize(prize, new Set())) return "allowed";
+  return hasPrize(prize, await findOwnedPrizeIds(userId, manager))
     ? "allowed"
     : "locked";
 };

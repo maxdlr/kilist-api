@@ -1,3 +1,4 @@
+import { hasPrize, isPremium, PREMIUM_FOR_EVERYONE, PREMIUM_ID } from "@/api/prizes/catalog";
 import ticketBalance from "@/api/prizes/services/ticketBalance";
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
@@ -32,6 +33,10 @@ const readAdminUser = async (id: number, manager?: EntityManager) => {
     m.count(ShopListEntity, { where: { household: { id: householdId } } }),
   ]);
 
+  const owned = new Set(unlocks.map((unlock) => unlock.prizeId));
+  const premiumUnlock = unlocks.find((unlock) => unlock.prizeId === PREMIUM_ID);
+  const skinUnlocks = unlocks.filter((unlock) => unlock.prizeId !== PREMIUM_ID);
+
   return {
     id: user.id,
     username: user.username,
@@ -44,13 +49,19 @@ const readAdminUser = async (id: number, manager?: EntityManager) => {
     lastActive: lastActive.get(id) ?? null,
     stats: { answers, trips, points, sessions },
     household: { id: householdId, name: user.household.name ?? null, members, foods, lists, trips: householdTrips },
-    unlocks: unlocks.map((unlock) => ({ prizeId: unlock.prizeId, source: unlock.source, at: unlock.createdAt })),
+    premium: {
+      active: isPremium(owned),
+      forEveryone: PREMIUM_FOR_EVERYONE,
+      source: premiumUnlock?.source ?? null,
+      at: premiumUnlock?.createdAt ?? null,
+    },
+    unlocks: skinUnlocks.map((unlock) => ({ prizeId: unlock.prizeId, source: unlock.source, at: unlock.createdAt })),
     skins: SKIN_PRIZES.map((prize) => ({
       prizeId: prize.id,
       skin: prize.skin,
       name: skinName(prize.skin),
       price: prize.price,
-      owned: prize.price === 0 || unlocks.some((unlock) => unlock.prizeId === prize.id),
+      owned: hasPrize(prize, owned),
     })),
     actions: await recentActions("user", id, m),
   };

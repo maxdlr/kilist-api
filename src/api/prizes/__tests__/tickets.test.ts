@@ -1,9 +1,11 @@
 import createUser from "@/api/users/services/createUser";
 import FoodEntity from "@/entities/FoodEntity";
 import TicketEntryEntity, { TicketReason } from "@/entities/TicketEntryEntity";
+import UnlockEntity from "@/entities/UnlockEntity";
 import UserEntity from "@/entities/UserEntity";
 import FoodRepository from "@/repositories/FoodRepository";
 import TicketEntryRepository from "@/repositories/TicketEntryRepository";
+import UnlockRepository from "@/repositories/UnlockRepository";
 import { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import editFoods from "@/api/foods/controllers/editFoods";
@@ -22,6 +24,9 @@ const grant = (amount: number) =>
     amount,
     reason: TicketReason.SWIPE,
   } as TicketEntryEntity);
+
+const buyRoast = () =>
+  UnlockRepository.save({ user, prizeId: "skin:roast", source: "purchase" } as UnlockEntity);
 
 const grantSwipeAt = (createdAt: Date) =>
   TicketEntryRepository.save({
@@ -258,6 +263,24 @@ describe("prizes", () => {
     });
   });
 
+  it("refuses Versus until Roast is owned", async () => {
+    await grant(10000);
+
+    await expect(redeemPrize(user.id, "skin:versus")).rejects.toMatchObject({
+      status: 409,
+      code: "prizes.needsPrevious",
+    });
+    expect(await ticketBalance(user.id)).toBe(10000);
+  });
+
+  it("opens Versus once Roast is bought", async () => {
+    await buyRoast();
+    await grant(5000);
+
+    const counter = await redeemPrize(user.id, "skin:versus");
+    expect(counter.prizes.find((prize) => prize.skin === "versus")?.owned).toBe(true);
+  });
+
   it("refuses an unknown prize", async () => {
     await expect(redeemPrize(user.id, "skin:nope")).rejects.toMatchObject({
       status: 404,
@@ -275,6 +298,7 @@ describe("tickets brought from guest mode", () => {
     TicketEntryRepository.save({ user, amount, reason: TicketReason.IMPORT } as TicketEntryEntity);
 
   it("can't buy Versus with tickets earned as a guest", async () => {
+    await buyRoast();
     await importTickets(1500);
 
     await expect(redeemPrize(user.id, "skin:versus")).rejects.toMatchObject({ status: 402 });

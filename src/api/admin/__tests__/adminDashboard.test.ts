@@ -96,6 +96,22 @@ describe("admin users", () => {
     expect((await fresh(camille)).skin).toBe(DEFAULT_SKIN);
   });
 
+  it("gives premium, which opens Versus, and takes it back", async () => {
+    expect((await call("POST", `/users/${camille.id}/premium`)).status).toBe(201);
+    expect((await call("POST", `/users/${camille.id}/premium`)).status).toBe(409);
+    const detail = await call("GET", `/users/${camille.id}`);
+    expect(detail.body.premium).toMatchObject({ active: true, source: "gift" });
+    expect(detail.body.skins.find((skin: { skin: string }) => skin.skin === "versus").owned).toBe(true);
+    expect(detail.body.unlocks).toEqual([]);
+
+    await call("PUT", `/users/${camille.id}/skin`, { skin: "versus" });
+    expect((await fresh(camille)).skin).toBe("versus");
+    await call("DELETE", `/users/${camille.id}/premium`);
+    expect((await fresh(camille)).skin).toBe(DEFAULT_SKIN);
+    expect((await call("GET", `/users/${camille.id}`)).body.premium.active).toBe(false);
+    expect((await call("DELETE", `/users/${camille.id}/premium`)).status).toBe(404);
+  });
+
   it("gives points but never below zero", async () => {
     expect((await call("POST", `/users/${camille.id}/points`, { amount: 120, reason: "Beta tester" })).body.balance).toBe(120);
     expect((await call("POST", `/users/${camille.id}/points`, { amount: -500 })).status).toBe(400);
