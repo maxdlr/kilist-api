@@ -52,6 +52,12 @@ release: ## Build and push the Docker image to Docker Hub (latest + commit SHA)
 		-t $(DOCKER_IMAGE):latest -t $(DOCKER_IMAGE):$$SHA --push . \
 		&& echo "✔ Pushed $(DOCKER_IMAGE):latest and $(DOCKER_IMAGE):$$SHA"
 
+freespace: ## Delete the build output and Docker's unused build cache; keeps node_modules, images and volumes
+	df -h $(HOME) | awk 'NR==2 {print "Free before: " $$4}'
+	rm -rf dist
+	! docker info > /dev/null 2>&1 || docker builder prune -f > /dev/null
+	df -h $(HOME) | awk 'NR==2 {print "✔ Free after:  " $$4}'
+
 pt: ## Run Posting with the project request collection
 	posting --collection ./request-collection
 

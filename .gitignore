@@ -9,3 +9,5 @@
 *.tsbuildinfo
 apps/**/dist
 packages/**/dist
+
+dev/
