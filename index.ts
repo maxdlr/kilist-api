@@ -12,7 +12,7 @@ import { AppDataSource } from "@/services/database/datasource";
 import ensureAdminUser from "@/services/ensureAdminUser";
 import resetRetiredSkins from "@/api/users/services/resetRetiredSkins";
 import startNewsLoop from "@/api/news/services/startNewsLoop";
-import startPopupLoop from "@/api/popups/services/startPopupLoop";
+import startSpecialListLoop from "@/api/special-lists/services/startSpecialListLoop";
 import { loadFixtures } from "@/services/fixtures";
 import { requestLogger } from "@/services/requestLogger";
 import serviceErrorHandler from "@/services/serviceErrorHandlers";
@@ -117,7 +117,7 @@ const bootstrapDatabase = async (): Promise<void> => {
   await resetRetiredSkins();
   if (process.env.NODE_ENV !== "test") {
     startNewsLoop();
-    startPopupLoop();
+    startSpecialListLoop();
   }
 };
 

@@ -16,11 +16,11 @@ export const PREMIUM_ID = "premium";
 
 export const isPremium = (owned: Set<string>) => PREMIUM_FOR_EVERYONE || owned.has(PREMIUM_ID);
 
-export type Feature = { id: string; feature: "popups"; price: number; currency: string; inPremium: true };
+export type Feature = { id: string; feature: "specialLists"; price: number; currency: string; inPremium: true };
 
-export const POPUPS_ID = "feature:popups";
+export const SPECIAL_LISTS_ID = "feature:specialLists";
 
-export const FEATURES: Feature[] = [{ id: POPUPS_ID, feature: "popups", price: 200, currency: "EUR", inPremium: true }];
+export const FEATURES: Feature[] = [{ id: SPECIAL_LISTS_ID, feature: "specialLists", price: 200, currency: "EUR", inPremium: true }];
 
 export const findFeature = (id: unknown) => FEATURES.find((feature) => feature.id === id);
 

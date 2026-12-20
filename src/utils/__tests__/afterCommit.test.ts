@@ -17,7 +17,7 @@ describe("afterCommit", () => {
     await expect(
       doTransaction(async (m) => {
         afterCommit(m, task);
-        throw UserError(400, "popups.invalid");
+        throw UserError(400, "specialLists.invalid");
       }),
     ).rejects.toMatchObject({ status: 400 });
     expect(task).not.toHaveBeenCalled();

@@ -141,39 +141,39 @@ const MESSAGES = {
     en: "That link isn't valid.",
     fr: "Ce lien n'est pas valide.",
   },
-  "popups.locked": {
-    en: "Creating pop-ups needs Premium or the pop-up unlock.",
-    fr: "Créer des pop-ups demande Premium ou le déblocage pop-up.",
+  "specialLists.locked": {
+    en: "Creating special lists needs Premium or the special list unlock.",
+    fr: "Créer des listes spéciales demande Premium ou le déblocage liste spéciale.",
   },
-  "popups.notFound": {
-    en: "This pop-up doesn't exist anymore.",
-    fr: "Cette pop-up n'existe plus.",
+  "specialLists.notFound": {
+    en: "This special list doesn't exist anymore.",
+    fr: "Cette liste spéciale n'existe plus.",
   },
-  "popups.notAdmin": {
-    en: "Only the pop-up's admins can do that.",
-    fr: "Seuls les admins de la pop-up peuvent faire ça.",
+  "specialLists.notAdmin": {
+    en: "Only the special list's admins can do that.",
+    fr: "Seuls les admins de la liste spéciale peuvent faire ça.",
   },
-  "popups.notJoined": {
-    en: "Join the pop-up first.",
-    fr: "Rejoins d'abord la pop-up.",
+  "specialLists.notJoined": {
+    en: "Join the special list first.",
+    fr: "Rejoins d'abord la liste spéciale.",
   },
-  "popups.closed": {
-    en: "This pop-up is past that step.",
-    fr: "Cette pop-up a passé cette étape.",
+  "specialLists.closed": {
+    en: "This special list is past that step.",
+    fr: "Cette liste spéciale a passé cette étape.",
   },
-  "popups.invalid": {
-    en: "Something in this pop-up change isn't valid.",
+  "specialLists.invalid": {
+    en: "Something in this special list change isn't valid.",
     fr: "Quelque chose dans ce changement n'est pas valide.",
   },
-  "popups.nameTaken": {
-    en: "Someone in this pop-up already has that name.",
-    fr: "Quelqu'un dans cette pop-up porte déjà ce nom.",
+  "specialLists.nameTaken": {
+    en: "Someone in this special list already has that name.",
+    fr: "Quelqu'un dans cette liste spéciale porte déjà ce nom.",
   },
-  "popups.lastAdmin": {
+  "specialLists.lastAdmin": {
     en: "Hand the admin role to someone before leaving.",
     fr: "Donne le rôle d'admin à quelqu'un avant de partir.",
   },
-  "popups.itemTaken": {
+  "specialLists.itemTaken": {
     en: "Someone already took this item.",
     fr: "Quelqu'un a déjà pris cet article.",
   },

@@ -14,7 +14,7 @@ import FrequencyEntity from "@/entities/FrequencyEntity";
 import TicketEntryEntity, { TicketReason } from "@/entities/TicketEntryEntity";
 import UserEntity from "@/entities/UserEntity";
 import { RULES } from "@/api/catalog/rules";
-import buildPopupViews from "@/api/popups/services/buildPopupViews";
+import buildSpecialListViews from "@/api/special-lists/services/buildSpecialListViews";
 import { EntityManager, IsNull, MoreThan, Or } from "typeorm";
 
 const RECENT_SWIPES_MS = 48 * 3600000;
@@ -88,7 +88,7 @@ const buildSnapshot = async (authUser: UserEntity, m: EntityManager) => {
 
   const prizes = await prizeCounter(authUser.id, m, authUser.type === "admin");
 
-  const { popups, kept: popupsKept } = await buildPopupViews(authUser, m);
+  const { specialLists, kept: specialListsKept } = await buildSpecialListViews(authUser, m);
 
   const recentSwipes = await m.find(TicketEntryEntity, {
     where: {
@@ -159,8 +159,8 @@ const buildSnapshot = async (authUser: UserEntity, m: EntityManager) => {
       at: entry.createdAt as Date,
     })),
     swipedBefore,
-    popups,
-    popupsKept,
+    specialLists,
+    specialListsKept,
   };
 };
 

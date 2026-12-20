@@ -3,11 +3,11 @@ import { EmailId, EmailVars, renderEmail } from "./templates";
 
 const recipient = { name: "Camille", email: "camille@example.com" };
 const household = { member: "Sam", household: "The Fridge Raiders" };
-const popupInvite = {
+const specialListInvite = {
   email: recipient.email,
   actor: "Maxime",
-  popup: "Biarritz week",
-  popupId: 1,
+  specialList: "Biarritz week",
+  specialListId: 1,
   dates: "Jul 12 → 19",
   people: 4,
 };
@@ -38,12 +38,12 @@ export const PREVIEWS: { [K in keyof EmailVars]: EmailVars[K] } = {
     store: "Google Play",
   },
   skinUnlock: { email: recipient.email, skin: "versus", tickets: 1000, balance: 120 },
-  popupInvite: { ...popupInvite },
-  popupInstall: { ...popupInvite, webUrl: "https://example.com/p/K7Q4XM" },
-  popupEnded: {
+  specialListInvite: { ...specialListInvite },
+  specialListInstall: { ...specialListInvite, webUrl: "https://example.com/p/K7Q4XM" },
+  specialListEnded: {
     email: recipient.email,
-    popup: "Biarritz week",
-    popupId: 1,
+    specialList: "Biarritz week",
+    specialListId: 1,
     total: "€785.20",
     share: "€196.30",
     debts: [

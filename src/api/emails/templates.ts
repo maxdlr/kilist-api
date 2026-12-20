@@ -10,10 +10,10 @@ const CONTENT: Record<Lang, EmailContent> = { en, fr };
 
 type Recipient = { name: string; email: string };
 type CodeVars = Recipient & { code: string; minutes: number };
-type PopupInviteVars = Pick<Recipient, "email"> & {
+type SpecialListInviteVars = Pick<Recipient, "email"> & {
   actor: string;
-  popup: string;
-  popupId: number;
+  specialList: string;
+  specialListId: number;
   dates: string;
   people: number;
 };
@@ -43,11 +43,11 @@ export type EmailVars = {
     tickets: number;
     balance: number;
   };
-  popupInvite: PopupInviteVars;
-  popupInstall: PopupInviteVars & { webUrl: string };
-  popupEnded: Pick<Recipient, "email"> & {
-    popup: string;
-    popupId: number;
+  specialListInvite: SpecialListInviteVars;
+  specialListInstall: SpecialListInviteVars & { webUrl: string };
+  specialListEnded: Pick<Recipient, "email"> & {
+    specialList: string;
+    specialListId: number;
     total: string;
     share: string;
     debts: { label: string; value: string }[];
@@ -190,23 +190,23 @@ const TEMPLATES: { [K in EmailId]: Template<K> } = {
       footer: copy.footer(vars.email),
     };
   },
-  popupInvite: (copy, vars, settings) => ({
+  specialListInvite: (copy, vars, settings) => ({
     theme: calm,
-    subject: copy.subject(vars.actor, vars.popup),
+    subject: copy.subject(vars.actor, vars.specialList),
     preheader: copy.preheader,
-    title: copy.title(vars.popup),
+    title: copy.title(vars.specialList),
     hero: playersBlock(vars.actor, null, calm),
     note: copy.note(vars.dates, vars.people),
     paragraphs: [copy.body(vars.actor)],
-    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/popups/${vars.popupId}`),
+    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/special-lists/${vars.specialListId}`),
     footer: copy.footer(vars.email),
   }),
 
-  popupInstall: (copy, vars, settings) => ({
+  specialListInstall: (copy, vars, settings) => ({
     theme: calm,
-    subject: copy.subject(vars.actor, vars.popup),
+    subject: copy.subject(vars.actor, vars.specialList),
     preheader: copy.preheader,
-    title: copy.title(vars.popup),
+    title: copy.title(vars.specialList),
     hero: playersBlock(vars.actor, null, calm),
     note: copy.note(vars.dates, vars.people),
     paragraphs: [copy.body(vars.actor)],
@@ -216,15 +216,15 @@ const TEMPLATES: { [K in EmailId]: Template<K> } = {
     footerLink: { label: copy.browser, url: vars.webUrl },
   }),
 
-  popupEnded: (copy, vars, settings) => ({
+  specialListEnded: (copy, vars, settings) => ({
     theme: calm,
-    subject: copy.subject(vars.popup),
+    subject: copy.subject(vars.specialList),
     preheader: copy.preheader,
-    title: copy.title(vars.popup),
+    title: copy.title(vars.specialList),
     hero: vars.debts.length ? rowsBlock(vars.debts, calm) : wordBlock(copy.empty, calm),
     note: copy.note(vars.total, vars.share),
     paragraphs: [copy.body],
-    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/popups/${vars.popupId}`),
+    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/special-lists/${vars.specialListId}`),
     footer: copy.footer(vars.email),
   }),
 };
