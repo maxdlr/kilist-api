@@ -4,7 +4,8 @@ import { FOOD_NAMES } from "@/api/food-bank/foodNames";
 import { EATER_PROFILES } from "@/api/food-bank/profiles";
 import { ALWAYS_EMAIL, NOTIFICATION_EVENTS } from "@/api/notifications/catalog";
 import { RULES } from "@/api/catalog/rules";
-import { PRIZES } from "@/api/prizes/catalog";
+import { POPUP_CATALOG } from "@/api/popups/catalog";
+import { FEATURES, PRIZES } from "@/api/prizes/catalog";
 import { Request, Response } from "express";
 
 const readCatalog = (_req: Request, res: Response) =>
@@ -14,6 +15,8 @@ const readCatalog = (_req: Request, res: Response) =>
     aisles: AISLES,
     profiles: EATER_PROFILES,
     prizes: PRIZES,
+    features: FEATURES,
+    popups: { ...POPUP_CATALOG, webUrl: process.env.POPUP_WEB_URL ?? null },
     rules: RULES,
     notifications: { events: NOTIFICATION_EVENTS, alwaysEmail: ALWAYS_EMAIL },
   });

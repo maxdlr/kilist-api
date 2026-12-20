@@ -1,4 +1,4 @@
-import { hasPrize, isPremium, PREMIUM_FOR_EVERYONE, PREMIUM_ID } from "@/api/prizes/catalog";
+import { FEATURES, hasPrize, isPremium, PREMIUM_FOR_EVERYONE, PREMIUM_ID } from "@/api/prizes/catalog";
 import ticketBalance from "@/api/prizes/services/ticketBalance";
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
@@ -35,7 +35,7 @@ const readAdminUser = async (id: number, manager?: EntityManager) => {
 
   const owned = new Set(unlocks.map((unlock) => unlock.prizeId));
   const premiumUnlock = unlocks.find((unlock) => unlock.prizeId === PREMIUM_ID);
-  const skinUnlocks = unlocks.filter((unlock) => unlock.prizeId !== PREMIUM_ID);
+  const skinUnlocks = unlocks.filter((unlock) => unlock.prizeId !== PREMIUM_ID && !FEATURES.some((feature) => feature.id === unlock.prizeId));
 
   return {
     id: user.id,
@@ -63,6 +63,10 @@ const readAdminUser = async (id: number, manager?: EntityManager) => {
       price: prize.price,
       owned: hasPrize(prize, owned),
     })),
+    features: FEATURES.map((feature) => {
+      const unlock = unlocks.find((entry) => entry.prizeId === feature.id);
+      return { featureId: feature.id, feature: feature.feature, price: feature.price, owned: !!unlock, source: unlock?.source ?? null, at: unlock?.createdAt ?? null };
+    }),
     actions: await recentActions("user", id, m),
   };
 };

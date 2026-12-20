@@ -105,6 +105,36 @@ const en = {
     footer: (email: string) =>
       `Sent to ${email} because this skin was unlocked on this Kilist account.`,
   },
+  popupInvite: {
+    subject: (actor: string, popup: string) => `${actor} invited you to ${popup}`,
+    preheader: "See who brings what, and split the costs.",
+    title: (popup: string) => popup,
+    note: (dates: string, people: number) => `${dates} · ${people} ${people === 1 ? "person" : "people"}`,
+    body: (actor: string) => `${actor} put you on the list. Have a look before you join.`,
+    button: "Open the pop-up",
+    footer: (email: string) => `Sent to ${email} because someone added this address to a pop-up on Kilist.`,
+  },
+  popupInstall: {
+    subject: (actor: string, popup: string) => `${actor} invited you to ${popup}`,
+    preheader: "See who brings what, and split the costs, in Kilist.",
+    title: (popup: string) => popup,
+    note: (dates: string, people: number) => `${dates} · ${people} ${people === 1 ? "person" : "people"}`,
+    body: (actor: string) => `${actor} is putting this together, and you're on the list. See who brings what and split the costs, in Kilist.`,
+    button: "Get Kilist and join",
+    browser: "Just look at the list in my browser",
+    closing: "Your invitation waits for you in the app: sign up with this email and it's on your home.",
+    footer: (email: string) => `Sent to ${email} because someone added this address to a pop-up on Kilist.`,
+  },
+  popupEnded: {
+    subject: (popup: string) => `${popup} ended: here is who owes whom`,
+    preheader: "Record what you paid in the app.",
+    title: (popup: string) => `${popup} ended`,
+    note: (total: string, share: string) => `${total} spent · ${share} each`,
+    empty: "Nobody owes anything.",
+    body: "Kilist doesn't move money: pay the way you like, then tap “I paid” in the app.",
+    button: "Settle up",
+    footer: (email: string) => `Sent to ${email} because you are in this pop-up on Kilist.`,
+  },
 };
 
 export type EmailContent = typeof en;

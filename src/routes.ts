@@ -13,6 +13,8 @@ import adminRoutes from "./api/admin/routes/index";
 import versusRoutes from "./api/versus/routes/index";
 import emailRoutes from "./api/emails/routes/index";
 import syncRoutes from "./api/sync/routes/index";
+import popupRoutes from "./api/popups/routes/index";
+import popupWebRoutes from "./api/popups/routes/web";
 import catalogRoutes from "./api/catalog/routes/index";
 import productRoutes from "./api/products/routes/index";
 import installStatsRoutes from "./api/installStats/routes/index";
@@ -88,6 +90,10 @@ router.use("/admin", adminRoutes);
 router.use("/versus", versusRoutes);
 
 router.use("/sync", syncRoutes);
+
+router.use("/popups", popupRoutes);
+
+router.use("/p", popupWebRoutes);
 
 if (process.env.NODE_ENV !== "production") {
   router.use("/emails", emailRoutes);

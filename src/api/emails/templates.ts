@@ -10,6 +10,13 @@ const CONTENT: Record<Lang, EmailContent> = { en, fr };
 
 type Recipient = { name: string; email: string };
 type CodeVars = Recipient & { code: string; minutes: number };
+type PopupInviteVars = Pick<Recipient, "email"> & {
+  actor: string;
+  popup: string;
+  popupId: number;
+  dates: string;
+  people: number;
+};
 type MemberVars = Recipient & { member: string; household: string; players: number };
 
 export type EmailVars = {
@@ -35,6 +42,15 @@ export type EmailVars = {
     skin: "versus" | "roast";
     tickets: number;
     balance: number;
+  };
+  popupInvite: PopupInviteVars;
+  popupInstall: PopupInviteVars & { webUrl: string };
+  popupEnded: Pick<Recipient, "email"> & {
+    popup: string;
+    popupId: number;
+    total: string;
+    share: string;
+    debts: { label: string; value: string }[];
   };
 };
 
@@ -174,6 +190,43 @@ const TEMPLATES: { [K in EmailId]: Template<K> } = {
       footer: copy.footer(vars.email),
     };
   },
+  popupInvite: (copy, vars, settings) => ({
+    theme: calm,
+    subject: copy.subject(vars.actor, vars.popup),
+    preheader: copy.preheader,
+    title: copy.title(vars.popup),
+    hero: playersBlock(vars.actor, null, calm),
+    note: copy.note(vars.dates, vars.people),
+    paragraphs: [copy.body(vars.actor)],
+    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/popups/${vars.popupId}`),
+    footer: copy.footer(vars.email),
+  }),
+
+  popupInstall: (copy, vars, settings) => ({
+    theme: calm,
+    subject: copy.subject(vars.actor, vars.popup),
+    preheader: copy.preheader,
+    title: copy.title(vars.popup),
+    hero: playersBlock(vars.actor, null, calm),
+    note: copy.note(vars.dates, vars.people),
+    paragraphs: [copy.body(vars.actor)],
+    button: buttonTo(copy.button, settings.appUrl),
+    closing: copy.closing,
+    footer: copy.footer(vars.email),
+    footerLink: { label: copy.browser, url: vars.webUrl },
+  }),
+
+  popupEnded: (copy, vars, settings) => ({
+    theme: calm,
+    subject: copy.subject(vars.popup),
+    preheader: copy.preheader,
+    title: copy.title(vars.popup),
+    hero: vars.debts.length ? rowsBlock(vars.debts, calm) : wordBlock(copy.empty, calm),
+    note: copy.note(vars.total, vars.share),
+    paragraphs: [copy.body],
+    button: buttonTo(copy.button, settings.appUrl && `${settings.appUrl}/popups/${vars.popupId}`),
+    footer: copy.footer(vars.email),
+  }),
 };
 
 export const renderEmail = <K extends EmailId>(

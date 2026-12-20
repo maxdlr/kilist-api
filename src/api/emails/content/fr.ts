@@ -107,6 +107,36 @@ const fr: EmailContent = {
     footer: (email: string) =>
       `Envoyé à ${email} parce que ce style a été débloqué sur ce compte Kilist.`,
   },
+  popupInvite: {
+    subject: (actor: string, popup: string) => `${actor} t'a invité à ${popup}`,
+    preheader: "Vois qui apporte quoi, et partagez les frais.",
+    title: (popup: string) => popup,
+    note: (dates: string, people: number) => `${dates} · ${people} ${people === 1 ? "personne" : "personnes"}`,
+    body: (actor: string) => `${actor} t'a mis sur la liste. Jette un œil avant de rejoindre.`,
+    button: "Ouvrir la pop-up",
+    footer: (email: string) => `Envoyé à ${email} parce que quelqu'un a ajouté cette adresse à une pop-up sur Kilist.`,
+  },
+  popupInstall: {
+    subject: (actor: string, popup: string) => `${actor} t'a invité à ${popup}`,
+    preheader: "Vois qui apporte quoi, et partagez les frais, dans Kilist.",
+    title: (popup: string) => popup,
+    note: (dates: string, people: number) => `${dates} · ${people} ${people === 1 ? "personne" : "personnes"}`,
+    body: (actor: string) => `${actor} organise ça, et tu es sur la liste. Vois qui apporte quoi et partagez les frais, dans Kilist.`,
+    button: "Installer Kilist et rejoindre",
+    browser: "Juste voir la liste dans mon navigateur",
+    closing: "Ton invitation t'attend dans l'appli : inscris-toi avec cette adresse et elle sera sur ton accueil.",
+    footer: (email: string) => `Envoyé à ${email} parce que quelqu'un a ajouté cette adresse à une pop-up sur Kilist.`,
+  },
+  popupEnded: {
+    subject: (popup: string) => `${popup} est fini : voici qui doit quoi à qui`,
+    preheader: "Note ce que tu as payé dans l'appli.",
+    title: (popup: string) => `${popup} est fini`,
+    note: (total: string, share: string) => `${total} dépensés · ${share} chacun`,
+    empty: "Personne ne doit rien.",
+    body: "Kilist ne déplace pas d'argent : paie comme tu veux, puis touche « J'ai payé » dans l'appli.",
+    button: "Régler",
+    footer: (email: string) => `Envoyé à ${email} parce que tu fais partie de cette pop-up sur Kilist.`,
+  },
 };
 
 export default fr;

@@ -16,6 +16,17 @@ export const PREMIUM_ID = "premium";
 
 export const isPremium = (owned: Set<string>) => PREMIUM_FOR_EVERYONE || owned.has(PREMIUM_ID);
 
+export type Feature = { id: string; feature: "popups"; price: number; currency: string; inPremium: true };
+
+export const POPUPS_ID = "feature:popups";
+
+export const FEATURES: Feature[] = [{ id: POPUPS_ID, feature: "popups", price: 200, currency: "EUR", inPremium: true }];
+
+export const findFeature = (id: unknown) => FEATURES.find((feature) => feature.id === id);
+
+export const hasFeature = (feature: Feature, owned: Set<string>, isAdmin = false) =>
+  isAdmin || owned.has(feature.id) || isPremium(owned);
+
 export const SWIPE_TICKETS = RULES.tickets.perSwipe;
 export const SPEED_BONUS_TICKETS = RULES.tickets.speedBonus;
 export const SPEED_WINDOW_MS = RULES.tickets.speedWindowMs;

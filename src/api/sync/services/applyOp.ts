@@ -16,6 +16,7 @@ import updateShopList from "@/api/shop-list/services/updateShopList";
 import completeSwipeDay from "@/api/swipe-list/services/completeSwipeDay";
 import updateUserColumns from "@/api/users/services/updateUserColumns";
 import answerRace from "@/api/versus/services/answerRace";
+import applyPopupOp from "@/api/popups/services/applyPopupOp";
 import { choicesFor, findEvent } from "@/api/notifications/catalog";
 import getOrCreateRace from "@/api/versus/services/getOrCreateRace";
 import FoodEntity from "@/entities/FoodEntity";
@@ -261,6 +262,7 @@ const applyOp = async (
       return null;
 
     default:
+      if (op.type.startsWith("popup.")) return applyPopupOp(user, op, at, resolve, m);
       throw ApiError(`Unknown sync operation ${op.type}`);
   }
 };

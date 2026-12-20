@@ -2,7 +2,17 @@ export type NotificationChoice = "none" | "email" | "push" | "both";
 export type NotificationChannel = "email" | "push";
 
 export type NotificationEvent = {
-  id: "memberJoined" | "memberLeft" | "skinUnlock" | "productNews" | "dailyReminder";
+  id:
+    | "memberJoined"
+    | "memberLeft"
+    | "skinUnlock"
+    | "productNews"
+    | "dailyReminder"
+    | "popupInvite"
+    | "popupActivity"
+    | "popupReminder"
+    | "popupMoney"
+    | "popupEnded";
   channels: NotificationChannel[];
   default: NotificationChoice;
   guestDefault: NotificationChoice;
@@ -14,7 +24,14 @@ export const NOTIFICATION_EVENTS: NotificationEvent[] = [
   { id: "skinUnlock", channels: ["email", "push"], default: "push", guestDefault: "push" },
   { id: "productNews", channels: ["email", "push"], default: "none", guestDefault: "push" },
   { id: "dailyReminder", channels: ["push"], default: "push", guestDefault: "push" },
+  { id: "popupInvite", channels: ["email", "push"], default: "both", guestDefault: "none" },
+  { id: "popupActivity", channels: ["push"], default: "push", guestDefault: "none" },
+  { id: "popupReminder", channels: ["push"], default: "push", guestDefault: "none" },
+  { id: "popupMoney", channels: ["push"], default: "push", guestDefault: "none" },
+  { id: "popupEnded", channels: ["email", "push"], default: "both", guestDefault: "none" },
 ];
+
+export type PushOnlyId = "popupActivity" | "popupReminder" | "popupMoney";
 
 export const ALWAYS_EMAIL = ["passwordReset", "signupConfirm", "accountDeleted", "purchaseConfirm"] as const;
 

@@ -21,6 +21,11 @@ import InstallStatEntity from "@/entities/InstallStatEntity";
 import VerificationCodeEntity from "@/entities/VerificationCodeEntity";
 import PushTokenEntity from "@/entities/PushTokenEntity";
 import NewsEntity from "@/entities/NewsEntity";
+import PopupEntity from "@/entities/PopupEntity";
+import PopupEventEntity from "@/entities/PopupEventEntity";
+import PopupItemEntity from "@/entities/PopupItemEntity";
+import PopupMemberEntity from "@/entities/PopupMemberEntity";
+import PopupPaymentEntity from "@/entities/PopupPaymentEntity";
 import NewsEventEntity from "@/entities/NewsEventEntity";
 
 export const AppDataSource = new DataSource({
@@ -59,6 +64,11 @@ export const AppDataSource = new DataSource({
     PushTokenEntity,
     NewsEntity,
     NewsEventEntity,
+    PopupEntity,
+    PopupMemberEntity,
+    PopupItemEntity,
+    PopupEventEntity,
+    PopupPaymentEntity,
   ],
   migrations: [__dirname + "/../../migrations/**/*.{ts,js}"],
   subscribers: [],

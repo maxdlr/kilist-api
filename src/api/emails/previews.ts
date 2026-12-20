@@ -3,6 +3,14 @@ import { EmailId, EmailVars, renderEmail } from "./templates";
 
 const recipient = { name: "Camille", email: "camille@example.com" };
 const household = { member: "Sam", household: "The Fridge Raiders" };
+const popupInvite = {
+  email: recipient.email,
+  actor: "Maxime",
+  popup: "Biarritz week",
+  popupId: 1,
+  dates: "Jul 12 → 19",
+  people: 4,
+};
 
 export const PREVIEWS: { [K in keyof EmailVars]: EmailVars[K] } = {
   passwordReset: { ...recipient, code: "482917", minutes: 15 },
@@ -30,6 +38,20 @@ export const PREVIEWS: { [K in keyof EmailVars]: EmailVars[K] } = {
     store: "Google Play",
   },
   skinUnlock: { email: recipient.email, skin: "versus", tickets: 1000, balance: 120 },
+  popupInvite: { ...popupInvite },
+  popupInstall: { ...popupInvite, webUrl: "https://example.com/p/K7Q4XM" },
+  popupEnded: {
+    email: recipient.email,
+    popup: "Biarritz week",
+    popupId: 1,
+    total: "€785.20",
+    share: "€196.30",
+    debts: [
+      { label: "Léa → Maxime", value: "€181.90" },
+      { label: "Sam → Maxime", value: "€35.00" },
+      { label: "Tom → Maxime", value: "€18.70" },
+    ],
+  },
 };
 
 export type EmailSkin = "versus" | "roast";

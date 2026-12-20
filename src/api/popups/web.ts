@@ -1,0 +1,100 @@
+import { escapeHtml } from "@/api/emails/helpers";
+import { Lang } from "@/i18n";
+import { datesLabel, formatCode, formatMoney } from "./helpers";
+import { PopupWebData } from "./services/readPopupWeb";
+
+const COPY = {
+  en: {
+    pick: "Which one are you?",
+    someone: "Someone new",
+    yourName: "Your name",
+    pickButton: (name: string) => `I'm ${name}`,
+    continue: "Continue",
+    youAre: (name: string) => `You're ${name}`,
+    pile: (count: number) => `Up for grabs · ${count}`,
+    getApp: "Get the app to take items",
+    by: (name: string) => `${name}'s pop-up`,
+    est: "est.",
+    feed: {
+      created: "created the pop-up",
+      joined: "joined",
+      took: "took",
+      bought: "bought",
+      "item.pile": "put up for grabs",
+      "item.bring": "will bring",
+      "item.bought": "bought",
+      "item.home": "brings from home",
+      gaveBack: "gave back",
+      fromHome: "brings from home",
+    } as Record<string, string>,
+  },
+  fr: {
+    pick: "Tu es qui ?",
+    someone: "Quelqu'un d'autre",
+    yourName: "Ton prénom",
+    pickButton: (name: string) => `Je suis ${name}`,
+    continue: "Continuer",
+    youAre: (name: string) => `Tu es ${name}`,
+    pile: (count: number) => `À prendre · ${count}`,
+    getApp: "Installe l'appli pour prendre des articles",
+    by: (name: string) => `La pop-up de ${name}`,
+    est: "est.",
+    feed: {
+      created: "a créé la pop-up",
+      joined: "a rejoint",
+      took: "a pris",
+      bought: "a acheté",
+      "item.pile": "a mis à prendre",
+      "item.bring": "apportera",
+      "item.bought": "a acheté",
+      "item.home": "apporte de chez soi",
+      gaveBack: "a rendu",
+      fromHome: "apporte de chez soi",
+    } as Record<string, string>,
+  },
+};
+
+const STYLE = `*{box-sizing:border-box}body{margin:0;background:#F6F4EF;color:#23221F;font-family:Inter,system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:28px 20px 40px}.s{color:#8B887F;font-size:13px}h1{font-weight:500;font-size:28px;letter-spacing:-.02em;margin:6px 0 4px}
+h2{font-weight:600;font-size:15px;margin:28px 0 8px}.row{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #EFECE5;font-size:16px}
+.row span:last-child{margin-left:auto;color:#8B887F;font-size:14px}label.row{cursor:pointer}input[type=text]{width:100%;height:50px;border:1px solid #D6D1C6;border-radius:12px;padding:0 14px;font:inherit;background:#fff}
+.btn{display:flex;margin:28px auto 0;height:50px;border-radius:25px;border:1px solid #23221F;background:#23221F;color:#F6F4EF;font:600 15px Inter,system-ui,sans-serif;padding:0 22px;align-items:center;justify-content:center;text-decoration:none;width:max-content}
+.ev{font-size:15px;padding:8px 0;border-bottom:1px solid #EFECE5}.ev b{font-weight:600}`;
+
+const page = (title: string, body: string, lang: Lang) =>
+  `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
+
+export const renderPopupWeb = (data: PopupWebData, lang: Lang, appUrl: string | null) => {
+  const copy = COPY[lang];
+  const { popup, members, me } = data;
+  const admin = members.find((member) => member.role === "admin" && member.status === "joined");
+  const header = `<div class="s">${escapeHtml(formatCode(popup.code))} · ${escapeHtml(admin ? copy.by(admin.name) : "")} · ${escapeHtml(datesLabel(popup.startsOn, popup.endsOn, lang))}</div><h1>${escapeHtml(popup.title)}</h1>`;
+
+  if (!me) {
+    const names = data.freeNames
+      .map((entry, index) => `<label class="row"><input type="radio" name="memberId" value="${entry.id}"${index === 0 ? " checked" : ""}> ${escapeHtml(entry.name)}</label>`)
+      .join("");
+    const button = data.freeNames[0] ? copy.pickButton(data.freeNames[0].name) : copy.continue;
+    return page(
+      popup.title,
+      `${header}<h2>${copy.pick}</h2><form method="post">${names}<label class="row"><input type="radio" name="memberId" value=""${data.freeNames.length ? "" : " checked"}> ${copy.someone}</label><p><input type="text" name="name" maxlength="40" placeholder="${copy.yourName}"></p><button class="btn" type="submit">${escapeHtml(button)}</button></form>`,
+      lang,
+    );
+  }
+
+  const name = (id: number | null) => members.find((member) => member.id === id)?.name ?? "";
+  const pile = data.items.filter((item) => item.status === "pile");
+  const showPrices = popup.settings.showPrices;
+  const feed = data.events
+    .filter((event) => copy.feed[event.kind])
+    .map((event) => {
+      const item = typeof event.data?.name === "string" ? ` <b>${escapeHtml(event.data.name)}</b>` : "";
+      return `<div class="ev"><b>${escapeHtml(name(event.actorId))}</b> ${copy.feed[event.kind]}${item}</div>`;
+    })
+    .join("");
+  const rows = pile
+    .map((item) => `<div class="row"><span>${escapeHtml(item.name)}</span><span>${showPrices && item.estimate ? `~ ${formatMoney(item.estimate, popup.currency, lang)} ${copy.est}` : ""}</span></div>`)
+    .join("");
+  const cta = appUrl ? `<a class="btn" href="${escapeHtml(appUrl)}">${copy.getApp}</a>` : "";
+  return page(popup.title, `${header}<div class="s">${escapeHtml(copy.youAre(me.name))}</div><h2></h2>${feed}<h2>${copy.pile(pile.length)}</h2>${rows}${cta}`, lang);
+};

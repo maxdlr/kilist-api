@@ -141,6 +141,42 @@ const MESSAGES = {
     en: "That link isn't valid.",
     fr: "Ce lien n'est pas valide.",
   },
+  "popups.locked": {
+    en: "Creating pop-ups needs Premium or the pop-up unlock.",
+    fr: "Créer des pop-ups demande Premium ou le déblocage pop-up.",
+  },
+  "popups.notFound": {
+    en: "This pop-up doesn't exist anymore.",
+    fr: "Cette pop-up n'existe plus.",
+  },
+  "popups.notAdmin": {
+    en: "Only the pop-up's admins can do that.",
+    fr: "Seuls les admins de la pop-up peuvent faire ça.",
+  },
+  "popups.notJoined": {
+    en: "Join the pop-up first.",
+    fr: "Rejoins d'abord la pop-up.",
+  },
+  "popups.closed": {
+    en: "This pop-up is past that step.",
+    fr: "Cette pop-up a passé cette étape.",
+  },
+  "popups.invalid": {
+    en: "Something in this pop-up change isn't valid.",
+    fr: "Quelque chose dans ce changement n'est pas valide.",
+  },
+  "popups.nameTaken": {
+    en: "Someone in this pop-up already has that name.",
+    fr: "Quelqu'un dans cette pop-up porte déjà ce nom.",
+  },
+  "popups.lastAdmin": {
+    en: "Hand the admin role to someone before leaving.",
+    fr: "Donne le rôle d'admin à quelqu'un avant de partir.",
+  },
+  "popups.itemTaken": {
+    en: "Someone already took this item.",
+    fr: "Quelqu'un a déjà pris cet article.",
+  },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type MessageCode = keyof typeof MESSAGES;
