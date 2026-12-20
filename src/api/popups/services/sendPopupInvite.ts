@@ -1,12 +1,11 @@
-import { emailSettings } from "@/api/emails/helpers";
 import sendEmail from "@/api/emails/services/sendEmail";
 import PopupEntity from "@/entities/PopupEntity";
 import PopupMemberEntity from "@/entities/PopupMemberEntity";
 import { isLang, Lang } from "@/i18n";
-import { datesLabel, isActive } from "../helpers";
+import { datesLabel, isActive, popupWebBase } from "../helpers";
 import notifyPopupMembers from "./notifyPopupMembers";
 
-export const webUrl = (code: string) => `${process.env.POPUP_WEB_URL ?? `${emailSettings().appUrl ?? ""}/p`}/${code}`;
+export const webUrl = (code: string) => `${popupWebBase()}/${code}`;
 
 const sendPopupInvite = (popup: PopupEntity, members: PopupMemberEntity[], actor: string, invitee: PopupMemberEntity, lang?: string | null) => {
   const people = members.filter(isActive).length;

@@ -61,6 +61,12 @@ h2{font-weight:600;font-size:15px;margin:28px 0 8px}.row{display:flex;align-item
 .btn{display:flex;margin:28px auto 0;height:50px;border-radius:25px;border:1px solid #23221F;background:#23221F;color:#F6F4EF;font:600 15px Inter,system-ui,sans-serif;padding:0 22px;align-items:center;justify-content:center;text-decoration:none;width:max-content}
 .ev{font-size:15px;padding:8px 0;border-bottom:1px solid #EFECE5}.ev b{font-weight:600}`;
 
+const scriptValue = (value: string) => JSON.stringify(value).replace(/</g, "\\u003c");
+
+// Keeps the submit label in step with the picked name; without script the form still posts.
+const pickScript = (template: string, fallback: string) =>
+  `<script>(function(){var f=document.forms[0],b=f.querySelector("button"),t=f.elements.namedItem("name");function u(){var r=f.querySelector("input[name=memberId]:checked");var n=r&&r.value?r.getAttribute("data-name"):t.value.trim();b.textContent=n?${scriptValue(template)}.replace("{}",n):${scriptValue(fallback)}}f.addEventListener("change",u);t.addEventListener("input",function(){var s=f.querySelector("input[name=memberId][value='']");if(s)s.checked=true;u()})})()</script>`;
+
 const page = (title: string, body: string, lang: Lang) =>
   `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
 
@@ -72,12 +78,12 @@ export const renderPopupWeb = (data: PopupWebData, lang: Lang, appUrl: string | 
 
   if (!me) {
     const names = data.freeNames
-      .map((entry, index) => `<label class="row"><input type="radio" name="memberId" value="${entry.id}"${index === 0 ? " checked" : ""}> ${escapeHtml(entry.name)}</label>`)
+      .map((entry, index) => `<label class="row"><input type="radio" name="memberId" value="${entry.id}" data-name="${escapeHtml(entry.name)}"${index === 0 ? " checked" : ""}> ${escapeHtml(entry.name)}</label>`)
       .join("");
     const button = data.freeNames[0] ? copy.pickButton(data.freeNames[0].name) : copy.continue;
     return page(
       popup.title,
-      `${header}<h2>${copy.pick}</h2><form method="post">${names}<label class="row"><input type="radio" name="memberId" value=""${data.freeNames.length ? "" : " checked"}> ${copy.someone}</label><p><input type="text" name="name" maxlength="40" placeholder="${copy.yourName}"></p><button class="btn" type="submit">${escapeHtml(button)}</button></form>`,
+      `${header}<h2>${copy.pick}</h2><form method="post">${names}<label class="row"><input type="radio" name="memberId" value=""${data.freeNames.length ? "" : " checked"}> ${copy.someone}</label><p><input type="text" name="name" maxlength="40" placeholder="${copy.yourName}"></p><button class="btn" type="submit">${escapeHtml(button)}</button></form>${pickScript(copy.pickButton("{}"), copy.continue)}`,
       lang,
     );
   }

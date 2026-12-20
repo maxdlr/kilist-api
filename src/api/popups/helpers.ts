@@ -1,3 +1,4 @@
+import { emailSettings } from "@/api/emails/helpers";
 import { PopupDebt, PopupSettings } from "@/entities/PopupEntity";
 import { randomInt } from "crypto";
 import { CUSTOM_PRESET, POPUP_LIMITS, POPUP_PRESETS } from "./catalog";
@@ -6,6 +7,8 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 6;
+
+export const popupWebBase = () => process.env.POPUP_WEB_URL ?? `${emailSettings().appUrl ?? ""}/p`;
 
 export const formatMoney = (amount: number, currency: string, lang: string) =>
   new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency }).format(amount / 100);
@@ -17,6 +20,7 @@ export const datesLabel = (startsOn: string, endsOn: string, lang: string) => {
   const day = (value: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(new Date(`${value}T00:00:00Z`));
   const sameMonth = startsOn.slice(0, 7) === endsOn.slice(0, 7);
+  if (lang === "fr") return `${day(startsOn, sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" })} → ${day(endsOn, { day: "numeric", month: "short" })}`;
   return `${day(startsOn, { day: "numeric", month: "short" })} → ${day(endsOn, sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" })}`;
 };
 
