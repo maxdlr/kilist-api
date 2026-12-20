@@ -14,7 +14,7 @@ const remindPopupHolders = async (m: EntityManager, popupId: number, today: stri
   for (const member of members) {
     const names = items.filter((item) => item.holderId === member.id).map((item) => item.name);
     if (names.length === 0) continue;
-    notifyPopupMembers(popup, [member], "popupReminder", () => ({ items: names.join(", "), popup: popup.title, popupId: popup.id }));
+    notifyPopupMembers(m, popup, [member], "popupReminder", () => ({ items: names.join(", "), popup: popup.title, popupId: popup.id }));
   }
 };
 

@@ -2,15 +2,27 @@ import sendEmail from "@/api/emails/services/sendEmail";
 import PopupEntity from "@/entities/PopupEntity";
 import PopupMemberEntity from "@/entities/PopupMemberEntity";
 import { isLang, Lang } from "@/i18n";
-import { datesLabel, isActive, popupWebBase } from "../helpers";
+import { afterCommit } from "@/utils/afterCommit";
+import { EntityManager } from "typeorm";
+import { datesLabel, isActive, memberToken, popupWebBase } from "../helpers";
 import notifyPopupMembers from "./notifyPopupMembers";
 
-export const webUrl = (code: string) => `${popupWebBase()}/${code}`;
+export const webUrl = (code: string, invitee?: Pick<PopupMemberEntity, "id">) => {
+  const base = `${popupWebBase()}/${code}`;
+  return invitee ? `${base}?m=${memberToken(invitee.id)}` : base;
+};
 
-const sendPopupInvite = (popup: PopupEntity, members: PopupMemberEntity[], actor: string, invitee: PopupMemberEntity, lang?: string | null) => {
+const sendPopupInvite = (
+  m: EntityManager,
+  popup: PopupEntity,
+  members: PopupMemberEntity[],
+  actor: string,
+  invitee: PopupMemberEntity,
+  lang?: string | null,
+) => {
   const people = members.filter(isActive).length;
   if (invitee.userId !== null) {
-    notifyPopupMembers(popup, [invitee], "popupInvite", (user) => ({
+    notifyPopupMembers(m, popup, [invitee], "popupInvite", (user) => ({
       email: user.email,
       actor,
       popup: popup.title,
@@ -21,21 +33,24 @@ const sendPopupInvite = (popup: PopupEntity, members: PopupMemberEntity[], actor
     return;
   }
   if (!invitee.email || process.env.NODE_ENV === "test") return;
+  const email = invitee.email;
   const emailLang: Lang = isLang(lang) ? lang : "en";
-  void sendEmail(
-    invitee.email,
-    "popupInstall",
-    {
-      email: invitee.email,
-      actor,
-      popup: popup.title,
-      popupId: popup.id,
-      dates: datesLabel(popup.startsOn, popup.endsOn, emailLang),
-      people,
-      webUrl: webUrl(popup.code),
-    },
-    emailLang,
-  ).catch((error) => console.error("Failed to send pop-up invite", error?.message ?? error));
+  afterCommit(m, () =>
+    void sendEmail(
+      email,
+      "popupInstall",
+      {
+        email,
+        actor,
+        popup: popup.title,
+        popupId: popup.id,
+        dates: datesLabel(popup.startsOn, popup.endsOn, emailLang),
+        people,
+        webUrl: webUrl(popup.code, invitee),
+      },
+      emailLang,
+    ).catch((error) => console.error("Failed to send pop-up invite", error?.message ?? error)),
+  );
 };
 
 export default sendPopupInvite;

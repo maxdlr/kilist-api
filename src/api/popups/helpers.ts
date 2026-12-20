@@ -1,6 +1,6 @@
 import { emailSettings } from "@/api/emails/helpers";
 import { PopupDebt, PopupSettings } from "@/entities/PopupEntity";
-import { randomInt } from "crypto";
+import { createHmac, randomInt, timingSafeEqual } from "crypto";
 import { CUSTOM_PRESET, POPUP_LIMITS, POPUP_PRESETS } from "./catalog";
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,7 +79,22 @@ export const newCode = () =>
 export const normaliseCode = (value: unknown) =>
   typeof value === "string" ? value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH) : "";
 
-export const settingsFor = (preset: string, current?: PopupSettings, changes?: unknown): PopupSettings => {
+const signMember = (memberId: number) =>
+  createHmac("sha256", process.env.COOKIE_SECRET || "kilist").update(`popup-member:${memberId}`).digest("base64url").slice(0, 22);
+
+export const memberToken = (memberId: number) => `${memberId}.${signMember(memberId)}`;
+
+export const memberFromToken = (value: unknown) => {
+  if (typeof value !== "string") return null;
+  const [id, signature] = value.split(".");
+  const memberId = Number(id);
+  if (!Number.isInteger(memberId) || memberId <= 0 || !signature) return null;
+  const expected = Buffer.from(signMember(memberId));
+  const given = Buffer.from(signature);
+  return given.length === expected.length && timingSafeEqual(given, expected) ? memberId : null;
+};
+
+export const settingsFor =(preset: string, current?: PopupSettings, changes?: unknown): PopupSettings => {
   const base: PopupSettings = { ...(POPUP_PRESETS[preset] ?? current ?? POPUP_PRESETS.friends!) };
   if (preset !== CUSTOM_PRESET || !changes || typeof changes !== "object") return base;
   for (const key of Object.keys(base) as (keyof PopupSettings)[]) {

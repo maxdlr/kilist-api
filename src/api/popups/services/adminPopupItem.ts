@@ -15,7 +15,7 @@ const adminPopupItem = async (user: UserEntity, popupId: number, itemId: number,
     addPopupEvent(m, popup.id, kind, at, { actorId: me.id, itemId: item.id, targetId, data: { name: item.name, ...data } });
   const holder = members.find((member) => member.id === item.holderId && member.id !== me.id);
   const tellHolder = () =>
-    holder && notifyPopupMembers(popup, [holder], "popupActivity", () => ({ kind: "corrected", actor: me.name, item: item.name, popup: popup.title, popupId: popup.id }));
+    holder && notifyPopupMembers(m, popup, [holder], "popupActivity", () => ({ kind: "corrected", actor: me.name, item: item.name, popup: popup.title, popupId: popup.id }));
 
   switch (payload.action) {
     case "price": {

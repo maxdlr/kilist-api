@@ -4,7 +4,8 @@ import PopupEntity from "@/entities/PopupEntity";
 import PopupMemberEntity from "@/entities/PopupMemberEntity";
 import UserEntity from "@/entities/UserEntity";
 import UserRepository from "@/repositories/UserRepository";
-import { In } from "typeorm";
+import { afterCommit } from "@/utils/afterCommit";
+import { EntityManager, In } from "typeorm";
 
 export const popupUrl = (popupId: number) => `/popups/${popupId}`;
 
@@ -13,6 +14,7 @@ export const appLink = () => emailSettings().appUrl;
 type VarsFor<K extends NotifyId> = (user: UserEntity, member: PopupMemberEntity) => NotifyVars<K>;
 
 const notifyPopupMembers = <K extends NotifyId>(
+  m: EntityManager,
   popup: Pick<PopupEntity, "id">,
   members: PopupMemberEntity[],
   id: K,
@@ -20,20 +22,22 @@ const notifyPopupMembers = <K extends NotifyId>(
 ) => {
   const targets = members.filter((member) => member.userId !== null);
   if (targets.length === 0 || process.env.NODE_ENV === "test") return;
-  setImmediate(async () => {
-    try {
-      const users = await UserRepository.find({
-        where: { id: In(targets.map((member) => member.userId!)) },
-        select: { id: true, email: true, username: true, language: true, deviceLanguage: true, notifications: true },
-      });
-      for (const member of targets) {
-        const user = users.find((entry) => entry.id === member.userId);
-        if (user) await notifyUser(user, id, vars(user, member));
+  afterCommit(m, () =>
+    setImmediate(async () => {
+      try {
+        const users = await UserRepository.find({
+          where: { id: In(targets.map((member) => member.userId!)) },
+          select: { id: true, email: true, username: true, language: true, deviceLanguage: true, notifications: true },
+        });
+        for (const member of targets) {
+          const user = users.find((entry) => entry.id === member.userId);
+          if (user) await notifyUser(user, id, vars(user, member));
+        }
+      } catch (error) {
+        console.error(`Pop-up ${popup.id} notification ${id} failed`, (error as Error)?.message ?? error);
       }
-    } catch (error) {
-      console.error(`Pop-up ${popup.id} notification ${id} failed`, (error as Error)?.message ?? error);
-    }
-  });
+    }),
+  );
 };
 
 export default notifyPopupMembers;

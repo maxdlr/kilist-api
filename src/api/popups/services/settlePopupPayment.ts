@@ -15,8 +15,8 @@ const archiveIfSettled = async (m: EntityManager, popup: PopupEntity, at: Date) 
   if (isSettled(popup.debts ?? [], payments)) await archivePopup(m, popup, at, true);
 };
 
-const tell = (popup: PopupEntity, member: PopupMemberEntity | undefined, vars: Record<string, unknown>) =>
-  member && notifyPopupMembers(popup, [member], "popupMoney", () => ({ ...vars, popup: popup.title, popupId: popup.id, currency: popup.currency }));
+const tell = (m: EntityManager, popup: PopupEntity, member: PopupMemberEntity | undefined, vars: Record<string, unknown>) =>
+  member && notifyPopupMembers(m, popup, [member], "popupMoney", () => ({ ...vars, popup: popup.title, popupId: popup.id, currency: popup.currency }));
 
 const settlePopupPayment = async (user: UserEntity, popupId: number, payload: Record<string, any>, at: Date, m: EntityManager) => {
   const { popup, me, members } = await findPopupFor(user.id, popupId, m, { status: ["settling"] });
@@ -33,7 +33,7 @@ const settlePopupPayment = async (user: UserEntity, popupId: number, payload: Re
       targetId: payment.fromId,
       data: { paymentId: payment.id, kind: payment.kind, amount: payment.amount, accept: status === "confirmed" },
     });
-    tell(popup, members.find((member) => member.id === payment.fromId), { kind: status, actor: me.name, amount: payment.amount });
+    tell(m, popup, members.find((member) => member.id === payment.fromId), { kind: status, actor: me.name, amount: payment.amount });
     await archiveIfSettled(m, popup, at);
     return null;
   }
@@ -71,7 +71,7 @@ const settlePopupPayment = async (user: UserEntity, popupId: number, payload: Re
     data: { paymentId: payment.id, amount, of: available, method, reason },
   });
   if (kind !== "outside") {
-    tell(popup, members.find((member) => member.id === toId), { kind: kind === "pay" ? "paid" : "cancel", actor: me.name, amount, reason });
+    tell(m, popup, members.find((member) => member.id === toId), { kind: kind === "pay" ? "paid" : "cancel", actor: me.name, amount, reason });
   }
   await archiveIfSettled(m, popup, at);
   return { [String(payload.tempId)]: payment.id };

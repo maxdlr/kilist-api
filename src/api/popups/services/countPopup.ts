@@ -19,7 +19,7 @@ const countPopup = async (m: EntityManager, popup: PopupEntity, members: PopupMe
   await addPopupEvent(m, popup.id, "counted", at, { actorId, data: { total, share, debts } });
 
   const name = (id: number) => members.find((member) => member.id === id)?.name ?? "?";
-  notifyPopupMembers(popup, members.filter((member) => member.status === "joined"), "popupEnded", (user) => {
+  notifyPopupMembers(m, popup, members.filter((member) => member.status === "joined"), "popupEnded", (user) => {
     const lang = user.language === "fr" ? "fr" : "en";
     const money = (amount: number) => formatMoney(amount, popup.currency, lang);
     return {
