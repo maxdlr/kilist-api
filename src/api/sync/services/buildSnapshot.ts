@@ -88,7 +88,7 @@ const buildSnapshot = async (authUser: UserEntity, m: EntityManager) => {
 
   const prizes = await prizeCounter(authUser.id, m, authUser.type === "admin");
 
-  const popups = await buildPopupViews(authUser, m);
+  const { popups, kept: popupsKept } = await buildPopupViews(authUser, m);
 
   const recentSwipes = await m.find(TicketEntryEntity, {
     where: {
@@ -160,6 +160,7 @@ const buildSnapshot = async (authUser: UserEntity, m: EntityManager) => {
     })),
     swipedBefore,
     popups,
+    popupsKept,
   };
 };
 

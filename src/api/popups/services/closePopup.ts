@@ -22,7 +22,7 @@ const closePopup = async (user: UserEntity, popupId: number, step: string, at: D
       return archivePopup(m, popup, at, false, me.id);
     case "delete": {
       const others = members.filter((member) => member.id !== me.id && (member.status === "joined" || member.status === "invited"));
-      notifyPopupMembers(popup, others, "popupActivity", () => ({ kind: "deleted", actor: me.name, popup: popup.title, popupId: popup.id }));
+      notifyPopupMembers(m, popup, others, "popupActivity", () => ({ kind: "deleted", actor: me.name, popup: popup.title, popupId: popup.id }));
       await m.softDelete(PopupEntity, popup.id);
       return;
     }

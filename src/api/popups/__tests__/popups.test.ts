@@ -1,6 +1,7 @@
 import { POPUPS_ID } from "@/api/prizes/catalog";
 import createUser from "@/api/users/services/createUser";
 import PopupEntity from "@/entities/PopupEntity";
+import PopupEventEntity from "@/entities/PopupEventEntity";
 import UnlockEntity from "@/entities/UnlockEntity";
 import UserEntity from "@/entities/UserEntity";
 import { AppDataSource } from "@/services/database/datasource";
@@ -29,6 +30,7 @@ const load = async (email: string) =>
 
 const make = async (username: string) => {
   await createUser({ username, email: `${username}@example.com`, password: "Str0ng!Passw0rd", householdChoice: "create" });
+  await AppDataSource.getRepository(UserEntity).update({ email: `${username}@example.com` }, { emailConfirmedAt: new Date() });
   return load(`${username}@example.com`);
 };
 
@@ -94,6 +96,23 @@ describe("pop-up lists", () => {
     const paymentId = popupOf(await sync(maxime, [])).payments[0].id;
     const settled = await sync(maxime, [op("popup.pay", { popupId, paymentId, accept: true })]);
     expect(popupOf(settled).status).toBe("archived");
+  });
+
+  it("stops sending a pop-up 30 days after it was archived or 60 days after its last event, and lists it as kept", async () => {
+    await AppDataSource.getRepository(UnlockEntity).save({ user: { id: maxime.id } as UserEntity, prizeId: POPUPS_ID, source: "gift" });
+    const created = await sync(maxime, [
+      op("popup.create", { tempId: -2, title: "Archived", startsOn: day(0), endsOn: day(1) }),
+      op("popup.create", { tempId: -3, title: "Idle", startsOn: day(0), endsOn: day(1) }),
+      op("popup.create", { tempId: -4, title: "Recent", startsOn: day(0), endsOn: day(1) }),
+    ]);
+    const [archived, idle, recent] = [created.ids["-2"], created.ids["-3"], created.ids["-4"]];
+    await AppDataSource.getRepository(PopupEntity).update(archived, { status: "archived", archivedAt: new Date(Date.now() - 31 * 86400000) });
+    await AppDataSource.getRepository(PopupEventEntity).update({ popupId: idle }, { at: new Date(Date.now() - 61 * 86400000) });
+    await AppDataSource.getRepository(PopupEntity).update(recent, { status: "archived", archivedAt: new Date(Date.now() - 29 * 86400000) });
+
+    const snapshot = (await sync(maxime, [])).snapshot;
+    expect(snapshot.popups.map((popup: any) => popup.id)).toEqual([recent]);
+    expect(snapshot.popupsKept).toEqual([archived, idle]);
   });
 
   it("ends pop-ups whose end date has passed", async () => {

@@ -5,10 +5,10 @@ import PopupMemberEntity from "@/entities/PopupMemberEntity";
 import PopupPaymentEntity from "@/entities/PopupPaymentEntity";
 import UserEntity from "@/entities/UserEntity";
 import { EntityManager, In, IsNull } from "typeorm";
+import { SNAPSHOT_DAYS } from "../catalog";
 import { isOver } from "../helpers";
 import endDuePopup from "./endDuePopup";
-
-const BRINGER_EVENTS = ["took", "tookFrom", "bought", "fromHome", "gaveBack", "item.bring", "item.bought", "item.home", "countedAt", "dropped"];
+import popupMask from "./popupMask";
 
 const byPopup = <T extends { popupId: number }>(rows: T[]) => {
   const map = new Map<number, T[]>();
@@ -16,13 +16,30 @@ const byPopup = <T extends { popupId: number }>(rows: T[]) => {
   return map;
 };
 
+const DAY_MS = 86400000;
+
+const lastActivity = async (m: EntityManager, ids: number[]) => {
+  const rows = await m
+    .createQueryBuilder(PopupEventEntity, "event")
+    .select("event.popupId", "popupId")
+    .addSelect("MAX(event.at)", "at")
+    .where("event.popupId IN (:...ids)", { ids })
+    .groupBy("event.popupId")
+    .getRawMany<{ popupId: number | string; at: Date | string }>();
+  return new Map(rows.map((row) => [Number(row.popupId), new Date(row.at)]));
+};
+
+const isStale = (popup: PopupEntity, last: Date | undefined, now: Date) =>
+  (popup.archivedAt !== null && now.getTime() - new Date(popup.archivedAt).getTime() > SNAPSHOT_DAYS.afterArchive * DAY_MS) ||
+  now.getTime() - (last ?? popup.createdAt ?? now).getTime() > SNAPSHOT_DAYS.idle * DAY_MS;
+
 const buildPopupViews = async (user: UserEntity, m: EntityManager) => {
-  if (user.email) {
+  if (user.email && user.emailConfirmedAt) {
     await m.update(PopupMemberEntity, { email: user.email.toLowerCase(), userId: IsNull(), status: "invited" }, { userId: user.id });
   }
   const mine = await m.find(PopupMemberEntity, { where: { userId: user.id, status: In(["invited", "joined"]) } });
   const ids = [...new Set(mine.map((member) => member.popupId))];
-  if (ids.length === 0) return [];
+  if (ids.length === 0) return { popups: [], kept: [] };
 
   const now = new Date();
   let popups = await m.find(PopupEntity, { where: { id: In(ids) }, order: { id: "ASC" } });
@@ -32,18 +49,20 @@ const buildPopupViews = async (user: UserEntity, m: EntityManager) => {
     popups = await m.find(PopupEntity, { where: { id: In(ids) }, order: { id: "ASC" } });
   }
 
+  const last = await lastActivity(m, popups.map((popup) => popup.id));
+  const kept = popups.filter((popup) => isStale(popup, last.get(popup.id), now)).map((popup) => popup.id);
+  popups = popups.filter((popup) => !kept.includes(popup.id));
   const shown = popups.map((popup) => popup.id);
+  if (shown.length === 0) return { popups: [], kept };
   const members = byPopup(await m.find(PopupMemberEntity, { where: { popupId: In(shown) }, order: { id: "ASC" } }));
   const items = byPopup(await m.find(PopupItemEntity, { where: { popupId: In(shown) }, order: { id: "ASC" } }));
   const events = byPopup(await m.find(PopupEventEntity, { where: { popupId: In(shown) }, order: { id: "ASC" } }));
   const payments = byPopup(await m.find(PopupPaymentEntity, { where: { popupId: In(shown) }, order: { id: "ASC" } }));
 
-  return popups.map((popup) => {
+  const views = popups.map((popup) => {
     const me = mine.find((member) => member.popupId === popup.id)!;
-    const admin = me.role === "admin" && me.status === "joined";
-    const hideBringers = popup.settings.hideBringers && !admin;
-    const hidePrices = !popup.settings.showPrices && !admin;
-    const holder = (id: number | null) => (hideBringers && id !== me.id ? null : id);
+    const mask = popupMask(popup, me);
+    const admin = mask.admin;
     return {
       id: popup.id,
       title: popup.title,
@@ -73,26 +92,26 @@ const buildPopupViews = async (user: UserEntity, m: EntityManager) => {
         joinedAt: member.joinedAt,
         invitedAt: member.invitedAt,
       })),
-      items: (items.get(popup.id) ?? []).map((item) => ({
+      items: (items.get(popup.id) ?? []).map(mask.item).map((item) => ({
         id: item.id,
         name: item.name,
         note: item.note,
-        estimate: hidePrices ? null : item.estimate,
-        price: hidePrices ? null : item.price,
+        estimate: item.estimate,
+        price: item.price,
         shared: item.shared,
         status: item.status,
-        holderId: holder(item.holderId),
+        holderId: item.holderId,
         addedById: item.addedById,
         boughtAt: item.boughtAt,
         createdAt: item.createdAt,
       })),
-      events: (events.get(popup.id) ?? []).map((event) => ({
+      events: (events.get(popup.id) ?? []).map(mask.event).map((event) => ({
         id: event.id,
         kind: event.kind,
-        actorId: hideBringers && BRINGER_EVENTS.includes(event.kind) ? holder(event.actorId) : event.actorId,
+        actorId: event.actorId,
         itemId: event.itemId,
         targetId: event.targetId,
-        data: hidePrices && event.data ? { ...event.data, price: null, estimate: null, from: null, to: null } : event.data,
+        data: event.data,
         at: event.at,
       })),
       payments: (payments.get(popup.id) ?? []).map((payment) => ({
@@ -109,6 +128,7 @@ const buildPopupViews = async (user: UserEntity, m: EntityManager) => {
       })),
     };
   });
+  return { popups: views, kept };
 };
 
 export default buildPopupViews;

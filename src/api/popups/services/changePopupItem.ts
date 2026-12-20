@@ -29,7 +29,7 @@ const changePopupItem = async (user: UserEntity, popupId: number, itemId: number
       await m.update(PopupItemEntity, item.id, { holderId: me.id });
       await event("tookFrom", undefined, item.holderId);
       if (previous) {
-        notifyPopupMembers(popup, [previous], "popupActivity", () => ({ kind: "takenFrom", actor: me.name, item: item.name, popup: popup.title, popupId: popup.id }));
+        notifyPopupMembers(m, popup, [previous], "popupActivity", () => ({ kind: "takenFrom", actor: me.name, item: item.name, popup: popup.title, popupId: popup.id }));
       }
       return;
     }
@@ -37,7 +37,7 @@ const changePopupItem = async (user: UserEntity, popupId: number, itemId: number
       if (item.status !== "claimed" || (!mine && !admin)) throw invalid();
       await m.update(PopupItemEntity, item.id, { status: "pile", holderId: null });
       await event("gaveBack", { reason: cleanText(payload.reason, POPUP_LIMITS.reasonLength) });
-      notifyPopupMembers(popup, others, "popupActivity", () => ({ kind: "backUp", item: item.name, popup: popup.title, popupId: popup.id }));
+      notifyPopupMembers(m, popup, others, "popupActivity", () => ({ kind: "backUp", item: item.name, popup: popup.title, popupId: popup.id }));
       return;
     }
     case "buy": {

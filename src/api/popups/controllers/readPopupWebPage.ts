@@ -2,7 +2,7 @@ import { emailSettings } from "@/api/emails/helpers";
 import { DEFAULT_LANG, isLang, Lang } from "@/i18n";
 import doTransaction from "@/utils/doTransaction";
 import { Request, Response } from "express";
-import { normaliseCode } from "../helpers";
+import { memberFromToken, normaliseCode } from "../helpers";
 import readPopupWeb from "../services/readPopupWeb";
 import { renderPopupWeb } from "../web";
 
@@ -16,8 +16,12 @@ export const webLang = (req: Request): Lang => {
 const readPopupWebPage = async (req: Request, res: Response) => {
   const code = req.params.code ?? "";
   const memberId = Number(req.signedCookies?.[webCookie(code)]) || null;
-  const data = await doTransaction((m) => readPopupWeb(code, memberId, m));
-  res.status(200).type("html").send(renderPopupWeb(data, webLang(req), emailSettings().appUrl));
+  const token = typeof req.query.m === "string" ? req.query.m : null;
+  const data = await doTransaction((m) => readPopupWeb(code, memberId, memberFromToken(token), m));
+  res
+    .status(200)
+    .type("html")
+    .send(renderPopupWeb(data, webLang(req), emailSettings().appUrl, data.invited ? token : null));
 };
 
 export default readPopupWebPage;

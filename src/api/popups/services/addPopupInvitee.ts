@@ -1,9 +1,9 @@
 import PopupEntity from "@/entities/PopupEntity";
 import PopupMemberEntity from "@/entities/PopupMemberEntity";
-import UserEntity from "@/entities/UserEntity";
 import { EntityManager } from "typeorm";
 import { POPUP_LIMITS } from "../catalog";
 import { cleanEmail, invalid, isActive, nameTaken, requireText } from "../helpers";
+import findConfirmedUser from "./findConfirmedUser";
 import sendPopupInvite from "./sendPopupInvite";
 
 type Inviter = { member: PopupMemberEntity; language?: string | null };
@@ -20,7 +20,7 @@ const addPopupInvitee = async (
   const email = cleanEmail(input.email);
   if (members.filter(isActive).length >= POPUP_LIMITS.maxMembers) throw invalid();
   if (nameTaken(members, name)) throw UserError(409, "popups.nameTaken");
-  const user = email ? await m.findOne(UserEntity, { where: { email }, select: { id: true } }) : null;
+  const user = email ? await findConfirmedUser(m, email) : null;
   const linked = user && !members.some((member) => member.userId === user.id && isActive(member)) ? user.id : null;
   const member = await m.save(PopupMemberEntity, {
     popupId: popup.id,
@@ -34,7 +34,7 @@ const addPopupInvitee = async (
     seenEventId: 0,
   });
   members.push(member);
-  sendPopupInvite(popup, members, inviter.member.name, member, inviter.language);
+  sendPopupInvite(m, popup, members, inviter.member.name, member, inviter.language);
   return member;
 };
 

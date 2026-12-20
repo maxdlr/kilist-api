@@ -111,6 +111,9 @@ export const POPUP_LIMITS = {
 };
 
 export const POPUP_LOOP_MS = 10 * 60 * 1000;
+
+/** The snapshot stops carrying a pop-up this long after it was archived, or after its last event; phones keep their copy. */
+export const SNAPSHOT_DAYS = { afterArchive: 30, idle: 60 };
 export const REMIND_HOUR_UTC = 8;
 
 export const POPUP_CATALOG = {
