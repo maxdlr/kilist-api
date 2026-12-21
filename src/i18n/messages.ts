@@ -73,38 +73,6 @@ const MESSAGES = {
     en: "You're already in this household.",
     fr: "Tu fais déjà partie de ce foyer.",
   },
-  "skins.unknown": {
-    en: "This look doesn't exist.",
-    fr: "Ce style n'existe pas.",
-  },
-  "skins.locked": {
-    en: "Unlock this look first.",
-    fr: "Débloque d'abord ce style.",
-  },
-  "prizes.notEnough": {
-    en: "Not enough points yet.",
-    fr: "Pas encore assez de points.",
-  },
-  "prizes.needsPrevious": {
-    en: "Unlock the look before this one first.",
-    fr: "Débloque d'abord le style d'avant.",
-  },
-  "prizes.alreadyOwned": {
-    en: "You already have this one.",
-    fr: "Tu l'as déjà.",
-  },
-  "race.finished": {
-    en: "You already finished today's race.",
-    fr: "Tu as déjà fini la course du jour.",
-  },
-  "race.notInRace": {
-    en: "This item isn't in today's race.",
-    fr: "Ce produit ne fait pas partie de la course du jour.",
-  },
-  "shop.completed": {
-    en: "This shopping trip is already over.",
-    fr: "Ces courses sont déjà terminées.",
-  },
   "validation.username.required": {
     en: "Pick a name.",
     fr: "Choisis un nom.",
@@ -140,42 +108,6 @@ const MESSAGES = {
   "validation.url.invalid": {
     en: "That link isn't valid.",
     fr: "Ce lien n'est pas valide.",
-  },
-  "specialLists.locked": {
-    en: "Creating special lists needs Premium or the special list unlock.",
-    fr: "Créer des listes spéciales demande Premium ou le déblocage liste spéciale.",
-  },
-  "specialLists.notFound": {
-    en: "This special list doesn't exist anymore.",
-    fr: "Cette liste spéciale n'existe plus.",
-  },
-  "specialLists.notAdmin": {
-    en: "Only the special list's admins can do that.",
-    fr: "Seuls les admins de la liste spéciale peuvent faire ça.",
-  },
-  "specialLists.notJoined": {
-    en: "Join the special list first.",
-    fr: "Rejoins d'abord la liste spéciale.",
-  },
-  "specialLists.closed": {
-    en: "This special list is past that step.",
-    fr: "Cette liste spéciale a passé cette étape.",
-  },
-  "specialLists.invalid": {
-    en: "Something in this special list change isn't valid.",
-    fr: "Quelque chose dans ce changement n'est pas valide.",
-  },
-  "specialLists.nameTaken": {
-    en: "Someone in this special list already has that name.",
-    fr: "Quelqu'un dans cette liste spéciale porte déjà ce nom.",
-  },
-  "specialLists.lastAdmin": {
-    en: "Hand the admin role to someone before leaving.",
-    fr: "Donne le rôle d'admin à quelqu'un avant de partir.",
-  },
-  "specialLists.itemTaken": {
-    en: "Someone already took this item.",
-    fr: "Quelqu'un a déjà pris cet article.",
   },
 } satisfies Record<string, Record<Lang, string>>;
 

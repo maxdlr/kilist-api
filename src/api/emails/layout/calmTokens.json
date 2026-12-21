@@ -1,0 +1,24 @@
+{
+  "calm": {
+    "colors": {
+      "ground": "#F6F4EF",
+      "onGround": "#23221F",
+      "accent": "#23221F",
+      "muted": "#5F5D57",
+      "raised": "#EFECE5",
+      "paper": "#FFFFFF",
+      "onPaper": "#23221F",
+      "alert": "#23221F",
+      "onAlert": "#F6F4EF"
+    },
+    "primary": {
+      "fill": "#23221F",
+      "ink": "#F6F4EF",
+      "line": "#23221F"
+    },
+    "panelLine": "#FFFFFF",
+    "panelRadius": 20,
+    "radius": 14,
+    "border": 1
+  }
+}

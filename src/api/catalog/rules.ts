@@ -6,7 +6,6 @@ export const RULES = {
   },
   swipe: {
     deckSize: 10,
-    firstDeckSize: 20,
     eligibleBelow: 0.75,
     restHours: 24,
     staleDays: 7,
@@ -30,17 +29,7 @@ export const RULES = {
     minDays: 2,
     sameBuyHours: 12,
   },
-  tickets: {
-    perSwipe: 10,
-    speedBonus: 5,
-    speedWindowMs: 2000,
-    paidSwipesPerDay: 10,
-    payWindowHours: 24,
-  },
   shop: {
-    snoozeHours: 24,
-    sameTripMinutes: 30,
-    suggestBelow: 0.625,
     buyBelow: 0.375,
   },
   products: {

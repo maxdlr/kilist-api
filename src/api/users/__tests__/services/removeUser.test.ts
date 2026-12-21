@@ -1,14 +1,11 @@
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryRepository from "@/repositories/FoodHistoryRepository";
 import FoodRepository from "@/repositories/FoodRepository";
-import FrequencyRepository from "@/repositories/FrequencyRepository";
 import HouseholdRepository from "@/repositories/HouseholdRepository";
 import ListRepository from "@/repositories/ListRepository";
 import RefreshTokenRepository from "@/repositories/RefreshTokenRepository";
-import ShopListRepository from "@/repositories/ShopListRepository";
 import UserRepository from "@/repositories/UserRepository";
 import RefreshTokenEntity from "@/entities/RefreshTokenEntity";
-import { ShopListStatus } from "@/entities/ShopListEntity";
 import createFood from "@/api/foods/services/createFood";
 import { describe, expect, it } from "vitest";
 import createUser from "../../services/createUser";
@@ -31,17 +28,6 @@ const stockHousehold = async (householdId: number) => {
     name: "Milk",
   });
   await FoodHistoryRepository.save({ food, isInStock: true });
-  await FrequencyRepository.save({
-    food,
-    nextBoughtFood: food,
-    household: { id: householdId },
-  });
-  await ShopListRepository.save({
-    status: ShopListStatus.STARTED,
-    startFoods: [food],
-    boughtFoods: [food],
-    household: { id: householdId },
-  });
 };
 
 describe("removeUser", () => {

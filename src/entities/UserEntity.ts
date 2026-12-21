@@ -5,9 +5,6 @@ import { Column, Entity, ManyToOne } from "typeorm";
 import { AbstractEntity } from "./AbstractEntity";
 import HouseholdEntity from "./HouseholdEntity";
 
-export const DEFAULT_SKIN = "calm";
-export const SKIN_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
-
 @Entity({ name: "users" })
 export default class UserEntity extends AbstractEntity {
   @Column({ name: "password", select: false })
@@ -37,9 +34,6 @@ export default class UserEntity extends AbstractEntity {
 
   @Column({ nullable: false, default: "user" })
   type!: "user" | "admin";
-
-  @Column({ nullable: false, default: DEFAULT_SKIN, length: 32 })
-  skin!: string;
 
   @Column({ type: "varchar", nullable: true, default: null, length: 8 })
   language!: string | null;

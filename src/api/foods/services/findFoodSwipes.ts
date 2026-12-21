@@ -9,7 +9,7 @@ const SWIPE_BELOW = RULES.swipe.eligibleBelow;
 
 const findFoodSwipes = async (
   householdId: number,
-  { take, again = false, playerId }: { take: number; again?: boolean; playerId?: number },
+  { take, playerId }: { take: number; playerId?: number },
   manager?: EntityManager,
 ) => {
   const m = findManager(FoodRepository, manager);
@@ -76,11 +76,9 @@ const findFoodSwipes = async (
     .filter((food) => food.inStockScore >= SWIPE_BELOW && isStale(food))
     .sort((a, b) => lastActivity(a) - lastActivity(b));
 
-  const rest = again
-    ? eligibleFoods
-        .filter((food) => food.inStockScore >= SWIPE_BELOW && !isStale(food))
-        .sort((a, b) => lastActivity(a) - lastActivity(b))
-    : [];
+  const rest = eligibleFoods
+    .filter((food) => food.inStockScore >= SWIPE_BELOW && !isStale(food))
+    .sort((a, b) => lastActivity(a) - lastActivity(b));
 
   return [...low, ...stale, ...rest].slice(0, take);
 };

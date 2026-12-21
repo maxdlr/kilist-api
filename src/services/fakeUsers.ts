@@ -5,12 +5,8 @@ import calculateInStockScore from "@/api/foodHistories/services/calculateInStock
 import createHousehold from "@/api/households/services/createHousehold";
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
-import FrequencyEntity from "@/entities/FrequencyEntity";
 import HouseholdEntity from "@/entities/HouseholdEntity";
 import ListEntity from "@/entities/ListEntity";
-import ShopListEntity, { ShopListStatus } from "@/entities/ShopListEntity";
-import TicketEntryEntity, { TicketReason } from "@/entities/TicketEntryEntity";
-import UnlockEntity from "@/entities/UnlockEntity";
 import UserEntity from "@/entities/UserEntity";
 import { faker } from "@faker-js/faker";
 import { EntityManager } from "typeorm";
@@ -18,7 +14,6 @@ import { EntityManager } from "typeorm";
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 const PASSWORD = "Password1!";
-const ANSWER_TICKETS = 10;
 
 const HOUSEHOLDS: { name: string; members: string[] }[] = [
   { name: "Les Pilleurs", members: ["Camille", "Hugo", "Lea"] },
@@ -36,7 +31,6 @@ const HOUSEHOLDS: { name: string; members: string[] }[] = [
 
 const NO_ICON = ["Sopalin", "Pesto", "Tofu", "Liquide vaisselle", "Kombucha"];
 const ICON_NAMES = Object.values(FOOD_ICON_ALIASES).map((aliases) => aliases[0]!.charAt(0).toUpperCase() + aliases[0]!.slice(1));
-const SKINS = ["calm", "calm", "calm", "calm", "roast", "versus"];
 
 const pick = <T>(list: T[]) => list[faker.number.int({ min: 0, max: list.length - 1 })]!;
 const chance = (probability: number) => Math.random() < probability;
@@ -56,23 +50,7 @@ const makeFoods = async (m: EntityManager, household: HouseholdEntity, list: Lis
   return foods;
 };
 
-const ROUTE_REACH = 4;
-
-export const makeShoppingRoute = async (m: EntityManager, household: HouseholdEntity, foods: FoodEntity[]) => {
-  if (foods.length < 2) return;
-  const route = faker.helpers.shuffle(foods);
-  const rows = route.flatMap((food, index) =>
-    Array.from({ length: Math.min(ROUTE_REACH, route.length - 1) }).flatMap((_, step) => {
-      const next = route[(index + step + 1) % route.length]!;
-      return Array.from({ length: ROUTE_REACH - step }).map(() =>
-        m.create(FrequencyEntity, { food, nextBoughtFood: next, household }),
-      );
-    }),
-  );
-  await m.save(FrequencyEntity, rows, { chunk: 200 });
-};
-
-const makeActivity = async (m: EntityManager, user: UserEntity, joined: Date, foods: FoodEntity[], household: HouseholdEntity) => {
+const makeActivity = async (m: EntityManager, user: UserEntity, joined: Date, foods: FoodEntity[]) => {
   if (!chance(0.8) || !foods.length) return 0;
 
   const lastDay = chance(0.6) ? Date.now() : joined.getTime() + faker.number.int({ min: 1, max: 20 }) * DAY;
@@ -95,31 +73,15 @@ const makeActivity = async (m: EntityManager, user: UserEntity, joined: Date, fo
   }
   await m.save(FoodHistoryEntity, histories, { chunk: 200 });
 
-  const trips = chance(0.7) ? faker.number.int({ min: 1, max: 6 }) : 0;
-  const frequencies: FrequencyEntity[] = [];
-  for (let trip = 0; trip < trips; trip++) {
+  const restocks = chance(0.7) ? faker.number.int({ min: 1, max: 6 }) : 0;
+  for (let restock = 0; restock < restocks; restock++) {
     const start = between(joined.getTime() + DAY, Math.min(lastDay, Date.now()));
     const bought = faker.helpers.shuffle(foods).slice(0, faker.number.int({ min: 2, max: Math.min(10, foods.length) }));
-    const buyLog = bought.map((food, index) => ({ foodId: food.id, at: new Date(start.getTime() + index * faker.number.int({ min: 1, max: 4 }) * MINUTE).toISOString() }));
-    const suggestionLog = bought.slice(1).map((food) => (chance(0.45) ? { foodId: food.id, taken: true } : { foodId: pick(foods).id, taken: false }));
-    await m.save(ShopListEntity, {
-      household,
-      user,
-      startFoods: foods,
-      boughtFoods: bought,
-      buyLog,
-      suggestionLog,
-      status: ShopListStatus.COMPLETED,
-      endedAt: new Date(new Date(buyLog.at(-1)!.at).getTime() + MINUTE),
-      createdAt: start,
-    });
     for (const food of bought) {
       food.boughtDates = addBoughtDates(food.boughtDates, [start]);
       await m.update(FoodEntity, food.id, { boughtDates: food.boughtDates });
     }
-    bought.slice(1).forEach((food, index) => frequencies.push(m.create(FrequencyEntity, { food: bought[index]!, nextBoughtFood: food, household })));
   }
-  if (frequencies.length) await m.save(FrequencyEntity, frequencies);
 
   return histories.length;
 };
@@ -131,7 +93,6 @@ export const makeFakeUsers = async (m: EntityManager) => {
     const household = await createHousehold(home.name === "Household" ? undefined : home.name, m);
     const list = await m.findOneOrFail(ListEntity, { where: { household: { id: household.id }, isMain: true } });
     const foods = chance(0.9) ? await makeFoods(m, household, list) : [];
-    await makeShoppingRoute(m, household, foods);
 
     for (const name of home.members) {
       const joined = between(Date.now() - 60 * DAY, Date.now() - 2 * 60 * 60 * 1000);
@@ -141,27 +102,12 @@ export const makeFakeUsers = async (m: EntityManager) => {
         household,
         language: pick([null, null, "fr", "fr", "fr", "en"]),
         deviceLanguage: pick(["fr", "fr", "fr", "en", null]),
-        skin: "calm",
         createdAt: joined,
       });
       user.password = PASSWORD;
       await m.save(UserEntity, user);
 
-      const answers = await makeActivity(m, user, joined, foods, household);
-      const earned = answers * ANSWER_TICKETS;
-      if (earned) await m.save(TicketEntryEntity, { user, amount: earned, reason: TicketReason.SWIPE, createdAt: joined });
-
-      const skin = pick(SKINS);
-      if (skin !== "calm") {
-        const prizeId = `skin:${skin}`;
-        if (earned >= 500 && chance(0.7)) {
-          await m.save(UnlockEntity, { user, prizeId, source: "points" });
-          await m.save(TicketEntryEntity, { user, amount: -500, reason: TicketReason.REDEEM, prizeId });
-        } else {
-          await m.save(UnlockEntity, { user, prizeId, source: "gift" });
-        }
-      }
-      await m.update(UserEntity, user.id, { skin });
+      await makeActivity(m, user, joined, foods);
       created += 1;
     }
 

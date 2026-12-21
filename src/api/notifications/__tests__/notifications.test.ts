@@ -156,7 +156,7 @@ describe("guest choices at signup", () => {
   it("keeps push and none choices, never turns an email on", async () => {
     const { default: importGuestData } = await import("@/api/sync/services/importGuestData");
     await doTransaction((m) =>
-      importGuestData(user, { importId: "g1", foods: [], notifications: { productNews: "push", memberJoined: "none", skinUnlock: "email", fake: "push" } } as any, m, { withPreferences: true }),
+      importGuestData(user, { importId: "g1", foods: [], notifications: { productNews: "push", memberJoined: "none", memberLeft: "email", fake: "push" } } as any, m, { withPreferences: true }),
     );
     expect((await reload()).notifications).toEqual({ productNews: "push", memberJoined: "none" });
   });

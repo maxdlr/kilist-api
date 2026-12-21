@@ -3,14 +3,11 @@ import sendEmail from "@/api/emails/services/sendEmail";
 import { EmailId, EmailVars } from "@/api/emails/templates";
 import sendPush from "@/api/push/services/sendPush";
 import UserEntity from "@/entities/UserEntity";
-import { ALWAYS_EMAIL, choiceOf, findEvent, PushOnlyId } from "../catalog";
+import { ALWAYS_EMAIL, choiceOf, findEvent } from "../catalog";
 
 type Recipient = Pick<UserEntity, "id" | "email" | "language" | "deviceLanguage" | "notifications">;
 
-export type NotifyId = EmailId | PushOnlyId;
-export type NotifyVars<K extends NotifyId> = K extends EmailId ? EmailVars[K] : Record<string, unknown>;
-
-const notifyUser = async <K extends NotifyId>(user: Recipient, id: K, vars: NotifyVars<K>) => {
+const notifyUser = async <K extends EmailId>(user: Recipient, id: K, vars: EmailVars[K]) => {
   const event = findEvent(id);
   const choice = (ALWAYS_EMAIL as readonly string[]).includes(id) ? "email" : event ? choiceOf(user.notifications, event) : "none";
 
@@ -20,8 +17,7 @@ const notifyUser = async <K extends NotifyId>(user: Recipient, id: K, vars: Noti
     );
   }
   if ((choice === "email" || choice === "both") && user.email && event?.channels.includes("email") !== false) {
-    const emailId = id as EmailId;
-    await sendEmail(user.email, emailId, vars as EmailVars[EmailId], emailLang(user), id === "accountDeleted" ? undefined : user.id).catch((error) =>
+    await sendEmail(user.email, id, vars, emailLang(user), id === "accountDeleted" ? undefined : user.id).catch((error) =>
       console.error(`Failed to send ${id} email`, error?.message ?? error),
     );
   }

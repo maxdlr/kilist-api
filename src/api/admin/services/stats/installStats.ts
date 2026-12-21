@@ -45,7 +45,7 @@ const installStats = async (days: number, manager?: EntityManager) => {
   };
 
   const rounds = sum(period, "rounds");
-  const gates = sum(period, "gatesHousehold") + sum(period, "gatesVersus");
+  const gates = sum(period, "gatesHousehold");
 
   return {
     period: days,
@@ -55,13 +55,9 @@ const installStats = async (days: number, manager?: EntityManager) => {
     retention: { day1: retention(1), day7: retention(7), day30: retention(30) },
     rounds,
     cardsPerRound: rounds ? Math.round(sum(period, "cards") / rounds) : null,
-    runs: sum(period, "runs"),
-    suggestionsTaken: sum(period, "suggestionsTaken"),
     foodsPerInventory: median(recentLatest.map((row) => row.foods)),
-    skins: split(recentLatest.map((row) => row.skin)),
     gates: {
       household: sum(period, "gatesHousehold"),
-      versus: sum(period, "gatesVersus"),
       signups: sum(period, "signups"),
       signupsAfterGate: sum(period, "signupsAfterGate"),
       conversion: rate(sum(period, "signupsAfterGate"), gates),

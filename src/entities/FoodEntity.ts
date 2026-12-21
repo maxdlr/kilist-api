@@ -40,9 +40,6 @@ export default class FoodEntity extends AbstractEntity {
   @Column({ type: "varchar", length: 300, nullable: true })
   note?: string | null;
 
-  @Column({ nullable: true })
-  snoozedUntil!: Date;
-
   @Column({ type: "datetime", precision: 6, nullable: true })
   lastBoughtAt?: Date | null;
 

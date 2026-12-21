@@ -26,7 +26,6 @@ const browseAdminFoods = async (query: Record<string, unknown>, manager?: Entity
   if (householdId) qb.andWhere("household.id = :householdId", { householdId });
   if (query.needed === "1") qb.andWhere(`food.inStockScore < ${NEEDED_BELOW}`);
   if (query.noIcon === "1") qb.andWhere("food.icon IS NULL");
-  if (query.snoozed === "1") qb.andWhere("food.snoozedUntil > NOW()");
   qb.orderBy("household.id", "DESC").addOrderBy("food.name", "ASC").limit(MAX_SCAN);
 
   const search = typeof query.search === "string" ? query.search.trim() : "";
@@ -51,7 +50,6 @@ const browseAdminFoods = async (query: Record<string, unknown>, manager?: Entity
         name: food.name,
         icon: food.icon ?? null,
         inStockScore: food.inStockScore,
-        snoozedUntil: food.snoozedUntil ?? null,
         household: food.household ? { id: food.household.id, name: food.household.name ?? null } : null,
       })),
   };

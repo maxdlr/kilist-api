@@ -1,7 +1,11 @@
 export const MAX_OPS_PER_SYNC = 100;
 export const MAX_OP_AGE_MS = 30 * 24 * 3600000;
-export const MAX_REWARD_AGE_MS = 7 * 24 * 3600000;
 export const OP_RETENTION_MS = 60 * 24 * 3600000;
+
+/** Ops of features removed in 1.1.0 that older builds may still have queued. */
+export const RETIRED_OPS = ["race.answer", "shop.start", "shop.clock", "shop.buy", "shop.snooze", "shop.cancel", "me.skin"];
+
+export const isRetiredOp = (type: string) => RETIRED_OPS.includes(type) || type.startsWith("specialList.");
 
 export type SyncOpInput = {
   id: string;

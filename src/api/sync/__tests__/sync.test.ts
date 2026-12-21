@@ -3,15 +3,10 @@ import createRefreshToken from "@/api/auth/services/createRefreshToken";
 import deliverJwtToken from "@/api/auth/services/deliverJwtToken";
 import revokeAllRefreshTokenByUserId from "@/api/auth/services/revokeAllRefreshTokenByUserId";
 import rotateRefreshToken from "@/api/auth/services/rotateRefreshToken";
-import ticketBalance from "@/api/prizes/services/ticketBalance";
-import findShopList from "@/api/shop-list/services/findShopList";
 import getSwipeGame from "@/api/swipe-list/services/getSwipeGame";
 import createUser from "@/api/users/services/createUser";
-import getOrCreateRace from "@/api/versus/services/getOrCreateRace";
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
-import RaceEntity from "@/entities/RaceEntity";
-import RaceRunEntity from "@/entities/RaceRunEntity";
 import ListEntity from "@/entities/ListEntity";
 import UserEntity from "@/entities/UserEntity";
 import FoodHistoryRepository from "@/repositories/FoodHistoryRepository";
@@ -100,10 +95,9 @@ describe("replaying operations", () => {
 
     expect(again.acks).toEqual([{ id: swipe.id, status: "applied" }]);
     expect(await historiesOf(milk)).toHaveLength(1);
-    expect(await ticketBalance(user.id)).toBe(10);
   });
 
-  it("lets a same-day replay replace the earlier answer without paying again", async () => {
+  it("lets a same-day replay replace the earlier answer without counting a purchase", async () => {
     await sync([op("swipe", { foodId: milk.id, isInStock: false }, minutesAgo(60))]);
     await sync([op("swipe", { foodId: milk.id, isInStock: true, replay: true }, minutesAgo(5))]);
     await sync([op("swipe", { foodId: eggs.id, isInStock: true, replay: true }, minutesAgo(4))]);
@@ -112,7 +106,7 @@ describe("replaying operations", () => {
     expect(histories).toHaveLength(1);
     expect(histories[0]!.isInStock).toBe(true);
     expect(await scoreOf(milk)).toBe(1);
-    expect(await ticketBalance(user.id)).toBe(10);
+    expect((await FoodRepository.findOneByOrFail({ id: milk.id })).boughtDates ?? []).toEqual([]);
   });
 
   it("rejects a bad operation without blocking the ones behind it", async () => {
@@ -171,33 +165,6 @@ describe("action times", () => {
     expect(Math.abs(Date.now() - 3600000 - history!.createdAt!.getTime())).toBeLessThan(2000);
   });
 
-  it("pays no speed bonus for slow swipes that sync together", async () => {
-    await sync([
-      op("swipe", { foodId: milk.id, isInStock: false }, minutesAgo(20)),
-      op("swipe", { foodId: eggs.id, isInStock: false }, minutesAgo(10)),
-    ]);
-
-    expect(await ticketBalance(user.id)).toBe(20);
-  });
-
-  it("pays the speed bonus for fast swipes made offline", async () => {
-    const first = Date.now() - 600000;
-
-    await sync([
-      op("swipe", { foodId: milk.id, isInStock: false }, new Date(first).toISOString()),
-      op("swipe", { foodId: eggs.id, isInStock: false }, new Date(first + 500).toISOString()),
-    ]);
-
-    expect(await ticketBalance(user.id)).toBe(25);
-  });
-
-  it("pays nothing for a swipe too old to reward, but keeps the answer", async () => {
-    await sync([op("swipe", { foodId: milk.id, isInStock: false }, minutesAgo(8 * 24 * 60))]);
-
-    expect(await historiesOf(milk)).toHaveLength(1);
-    expect(await ticketBalance(user.id)).toBe(0);
-  });
-
   it("counts an offline round on the day it was played", async () => {
     const yesterday = new Date(Date.now() - 24 * 3600000).toISOString();
 
@@ -216,110 +183,63 @@ describe("action times", () => {
   });
 });
 
-describe("buying and late swipes", () => {
-  const startAndBuy = async (at: string, food = milk) => {
+describe("restocking through the game", () => {
+  const daysAgo = (days: number) => minutesAgo(days * 24 * 60);
+  const reload = () => FoodRepository.findOneByOrFail({ id: milk.id });
+
+  it("counts a food answered in after being answered out as bought then", async () => {
+    const at = daysAgo(1);
     await sync([
-      op("shop.start", { tempId: -1, foodIds: [] }, at),
-      op("shop.buy", { shopListId: -1, foodId: food.id }, at),
+      op("swipe", { foodId: milk.id, isInStock: false }, daysAgo(3)),
+      op("swipe", { foodId: milk.id, isInStock: null }, daysAgo(2)),
+      op("swipe", { foodId: milk.id, isInStock: true }, at),
     ]);
-  };
 
-  it("ignores a swipe made before the food was bought", async () => {
-    await startAndBuy(minutesAgo(10));
-
-    await sync([op("swipe", { foodId: milk.id, isInStock: false }, minutesAgo(60))]);
-
-    expect(await historiesOf(milk)).toHaveLength(0);
+    const after = await reload();
+    expect(after.boughtDates).toHaveLength(1);
+    expect(Math.abs(after.lastBoughtAt!.getTime() - Date.parse(at))).toBeLessThan(1000);
+    expect((await historiesOf(milk)).map((entry) => entry.isInStock)).toEqual([true]);
     expect(await scoreOf(milk)).toBe(1);
   });
 
-  it("keeps a swipe made after the purchase when the purchase syncs late", async () => {
-    await sync([op("swipe", { foodId: milk.id, isInStock: false }, minutesAgo(5))]);
-
-    await startAndBuy(minutesAgo(60));
-
-    expect(await historiesOf(milk)).toHaveLength(1);
-    expect(await scoreOf(milk)).toBe(0);
-  });
-
-  it("never moves the purchase date backwards", async () => {
-    await startAndBuy(minutesAgo(5));
-    const recent = await FoodRepository.findOneByOrFail({ id: milk.id });
-
-    await startAndBuy(minutesAgo(60));
-
-    const after = await FoodRepository.findOneByOrFail({ id: milk.id });
-    expect(after.lastBoughtAt).toEqual(recent.lastBoughtAt);
-    expect(after.boughtDates).toHaveLength(1);
-  });
-
-  it("combines purchases from two offline runs into the open list", async () => {
-    const first = await sync([
-      op("shop.start", { tempId: -1, foodIds: [] }),
-      op("shop.buy", { shopListId: -1, foodId: milk.id }),
-    ]);
-    const second = await sync([
-      op("shop.start", { tempId: -9, foodIds: [] }),
-      op("shop.buy", { shopListId: -9, foodId: eggs.id }),
-    ]);
-
-    expect(second.ids["-9"]).toBe(first.ids["-1"]);
-    const shopList = await findShopList({ id: first.ids["-1"]! });
-    expect((shopList!.boughtFoods as FoodEntity[]).map((food) => food.id).sort()).toEqual(
-      [milk.id, eggs.id].sort(),
-    );
-    expect(shopList!.endedAt).toBeTruthy();
-  });
-
-  it("still starts a run when the server no longer thinks anything is needed", async () => {
-    await FoodRepository.update({ household: { id: user.household.id } }, { inStockScore: 1 });
-
-    const result = await sync([
-      op("shop.start", { tempId: -1, foodIds: [milk.id] }),
-      op("shop.buy", { shopListId: -1, foodId: milk.id }),
-    ]);
-
-    expect(result.acks.map((ack: { status: string }) => ack.status)).toEqual(["applied", "applied"]);
-  });
-});
-
-describe("an open run", () => {
-  const startRun = async () => (await sync([op("shop.start", { tempId: -1, foodIds: [] })])).ids["-1"] as number;
-  const butter = () =>
-    FoodRepository.save({ name: "Butter", inStockScore: 1, household: user.household, lists: [list] });
-  const startIds = async (id: number) =>
-    ((await findShopList({ id }))!.startFoods as FoodEntity[]).map((food) => food.id);
-
-  it("takes in a food swiped out while it is open", async () => {
-    const id = await startRun();
-    const food = await butter();
-
-    await sync([op("swipe", { foodId: food.id, isInStock: false })]);
-
-    expect(await startIds(id)).toContain(food.id);
-  });
-
-  it("takes in a food set to needed while it is open", async () => {
-    const id = await startRun();
-    const food = await butter();
-
-    await sync([op("food.setLevel", { foodId: food.id, level: 0 })]);
-
-    expect(await startIds(id)).toContain(food.id);
-  });
-
-  it("leaves out a food that a single stray answer keeps in stock", async () => {
-    const id = await startRun();
-    const food = await butter();
-
+  it("does not count a food that was already in", async () => {
     await sync([
-      op("swipe", { foodId: food.id, isInStock: true }, minutesAgo(3 * 24 * 60)),
-      op("swipe", { foodId: food.id, isInStock: true }, minutesAgo(2 * 24 * 60)),
-      op("swipe", { foodId: food.id, isInStock: true }, minutesAgo(24 * 60)),
-      op("swipe", { foodId: food.id, isInStock: false }),
+      op("swipe", { foodId: milk.id, isInStock: true }, daysAgo(3)),
+      op("swipe", { foodId: milk.id, isInStock: true }, daysAgo(1)),
     ]);
 
-    expect(await startIds(id)).not.toContain(food.id);
+    expect((await reload()).boughtDates ?? []).toEqual([]);
+  });
+
+  it("counts a housemate's out answer", async () => {
+    const housemate = await createUser({
+      username: "housemate",
+      email: "housemate@example.com",
+      password: "Str0ng!Passw0rd",
+      householdChoice: "join",
+      joinCode: user.household.joinCode,
+    });
+    await runSync(housemate, {
+      ops: [op("swipe", { foodId: milk.id, isInStock: false }, daysAgo(2))],
+      sentAt: new Date().toISOString(),
+    });
+
+    await sync([op("swipe", { foodId: milk.id, isInStock: true }, daysAgo(1))]);
+
+    expect((await reload()).boughtDates).toHaveLength(1);
+  });
+
+  it("ignores an answer older than the purchase that syncs late", async () => {
+    await sync([
+      op("swipe", { foodId: milk.id, isInStock: false }, daysAgo(3)),
+      op("swipe", { foodId: milk.id, isInStock: true }, daysAgo(1)),
+    ]);
+    const bought = await reload();
+
+    await sync([op("swipe", { foodId: milk.id, isInStock: false }, daysAgo(2))]);
+
+    expect((await historiesOf(milk)).map((entry) => entry.isInStock)).toEqual([true]);
+    expect((await reload()).lastBoughtAt).toEqual(bought.lastBoughtAt);
   });
 });
 
@@ -409,103 +329,6 @@ describe("editing foods", () => {
   });
 });
 
-describe("offline races", () => {
-  it("records answers on a race that still exists", async () => {
-    const race = await getOrCreateRace(user.household.id, "2026-01-01");
-
-    await sync([op("race.answer", { raceId: race!.id, foodId: milk.id, answer: "out", ms: 900 })]);
-
-    const run = await AppDataSource.manager.findOneByOrFail(RaceRunEntity, { race: { id: race!.id } });
-    expect(run.answers).toEqual([{ foodId: milk.id, answer: "out", ms: 900 }]);
-  });
-
-  const ghost = (food: FoodEntity, deck: FoodEntity[], day = "2026-01-02") =>
-    op("race.answer", {
-      raceId: -1,
-      day,
-      foodIds: deck.map((entry) => entry.id),
-      foodId: food.id,
-      answer: "out",
-      ms: 900,
-    });
-
-  it("turns an offline deck into the day's real race, and finishes the run", async () => {
-    await sync([ghost(milk, [milk, eggs]), ghost(eggs, [milk, eggs])]);
-
-    const race = await AppDataSource.manager.findOneByOrFail(RaceEntity, { day: "2026-01-02" });
-    expect(race.foodIds.sort()).toEqual([milk.id, eggs.id].sort());
-    const run = await AppDataSource.manager.findOneByOrFail(RaceRunEntity, { race: { id: race.id } });
-    expect(run.totalMs).toBe(1800);
-    expect(run.finishedAt).toBeTruthy();
-    expect(await ticketBalance(user.id)).toBe(25);
-  });
-
-  it("keeps offline answers as swipes when a housemate's race has other foods", async () => {
-    const tea = await FoodRepository.save({
-      name: "Tea",
-      inStockScore: 0.5,
-      household: user.household,
-      lists: [list],
-    });
-    await AppDataSource.manager.save(RaceEntity, {
-      household: { id: user.household.id },
-      day: "2026-01-02",
-      foodIds: [tea.id],
-    });
-
-    const result = await sync([ghost(milk, [milk, eggs])]);
-
-    expect(result.acks[0].status).toBe("applied");
-    expect(await AppDataSource.manager.count(RaceRunEntity)).toBe(0);
-    expect(await historiesOf(milk)).toHaveLength(1);
-    expect(await ticketBalance(user.id)).toBe(10);
-  });
-
-  it("joins a housemate's race when the foods match", async () => {
-    const race = await AppDataSource.manager.save(RaceEntity, {
-      household: { id: user.household.id },
-      day: "2026-01-02",
-      foodIds: [milk.id, eggs.id],
-    });
-
-    await sync([ghost(milk, [milk, eggs])]);
-
-    const run = await AppDataSource.manager.findOneByOrFail(RaceRunEntity, { race: { id: race.id } });
-    expect(run.answers).toHaveLength(1);
-  });
-
-  it("ignores a forged deck from another household", async () => {
-    const stranger = await createUser({
-      username: "stranger",
-      email: "stranger@example.com",
-      password: "Str0ng!Passw0rd",
-      householdChoice: "create",
-    });
-    const theirs = await FoodRepository.save({ name: "Theirs", household: stranger.household });
-
-    await sync([
-      op("race.answer", {
-        raceId: -1,
-        day: "2026-01-03",
-        foodIds: [theirs.id, milk.id],
-        foodId: milk.id,
-        answer: "out",
-        ms: 900,
-      }),
-    ]);
-
-    const race = await AppDataSource.manager.findOneByOrFail(RaceEntity, { day: "2026-01-03" });
-    expect(race.foodIds).toEqual([milk.id]);
-  });
-
-  it("still keeps the swipe when an old client sends no deck", async () => {
-    await sync([op("race.answer", { raceId: -1, foodId: milk.id, answer: "out", ms: 900 })]);
-
-    expect(await AppDataSource.manager.count(RaceRunEntity)).toBe(0);
-    expect(await historiesOf(milk)).toHaveLength(1);
-  });
-});
-
 describe("pulling the household", () => {
   it("returns the snapshot only when it changed", async () => {
     const first = await sync([]);
@@ -523,18 +346,6 @@ describe("pulling the household", () => {
     await AppDataSource.manager.save(FoodHistoryEntity, { food: { id: milk.id }, isInStock: false });
 
     expect((await sync([], first.hash)).snapshot).toBeDefined();
-  });
-
-  it("aggregates learned store order per food pair", async () => {
-    await sync([
-      op("shop.start", { tempId: -1, foodIds: [] }),
-      op("shop.buy", { shopListId: -1, foodId: milk.id }),
-      op("shop.buy", { shopListId: -1, foodId: eggs.id }),
-    ]);
-
-    const { snapshot } = await sync([]);
-
-    expect(snapshot?.frequencies).toEqual([{ foodId: milk.id, nextFoodId: eggs.id, count: 1 }]);
   });
 
   it("never exposes another household's foods", async () => {
@@ -597,12 +408,11 @@ describe("refresh tokens on a bad connection", () => {
 });
 
 describe("inventory without maintenance", () => {
-  it("adds a food as needed without paying tickets", async () => {
+  it("adds a food as needed", async () => {
     const result = await sync([op("food.create", { tempId: -5, name: "Oat milk", listId: list.id, needed: true })]);
 
     const created = await FoodRepository.findOneByOrFail({ id: result.ids["-5"] });
     expect(created.inStockScore).toBe(0);
-    expect(await ticketBalance(user.id)).toBe(0);
   });
 
   it("marks an existing food as needed when it is added again", async () => {
@@ -614,16 +424,20 @@ describe("inventory without maintenance", () => {
     expect(await scoreOf(milk)).toBe(0);
   });
 
-  it("removes a discarded shop so it is never counted", async () => {
-    const start = op("shop.start", { tempId: -7, foodIds: [milk.id, eggs.id] }, minutesAgo(3));
-    const buy = op("shop.buy", { shopListId: -7, foodId: milk.id }, minutesAgo(2));
-    const cancel = op("shop.cancel", { shopListId: -7, discard: true }, minutesAgo(1));
+  it("acknowledges operations of removed features without applying them", async () => {
+    const retired = [
+      op("shop.start", { tempId: -7, foodIds: [milk.id] }),
+      op("shop.buy", { shopListId: -7, foodId: milk.id }),
+      op("race.answer", { raceId: -1, foodId: milk.id, answer: "out", ms: 900 }),
+      op("me.skin", { skin: "roast" }),
+      op("specialList.create", { tempId: -8, name: "Trip" }),
+    ];
 
-    const result = await sync([start, buy, cancel]);
+    const result = await sync(retired);
 
-    expect(await findShopList({ id: result.ids["-7"] })).toBeNull();
-    expect(result.snapshot.dashboard.shopLists.total).toBe(0);
-    expect(await scoreOf(milk)).toBe(1);
+    expect(result.acks.map((ack: { status: string }) => ack.status)).toEqual(retired.map(() => "applied"));
+    expect(await historiesOf(milk)).toHaveLength(0);
+    expect(await scoreOf(milk)).toBe(0.25);
   });
 
   it("stores the household's eater profiles, ignoring unknown ones", async () => {

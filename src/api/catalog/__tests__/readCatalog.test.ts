@@ -1,13 +1,13 @@
 import { AISLES } from "@/api/food-bank/aisles";
 import { FOOD_BANKS, foodKeyOf } from "@/api/food-bank/foodBank";
 import { aisleOfTags, FOOD_NAMES } from "@/api/food-bank/foodNames";
-import { PRIZES } from "@/api/prizes/catalog";
+import { UNLOCKS } from "@/api/unlocks/catalog";
 import { Request, Response } from "express";
 import { describe, expect, it } from "vitest";
 import readCatalog from "../controllers/readCatalog";
 
 describe("catalog", () => {
-  it("serves both food banks with icons and the prize list", () => {
+  it("serves both food banks with icons and the unlocks", () => {
     let body: any;
     const res = { status: () => res, json: (value: unknown) => ((body = value), res) } as unknown as Response;
 
@@ -15,7 +15,8 @@ describe("catalog", () => {
 
     expect(Object.keys(body.foodBanks).sort()).toEqual(["en", "fr"]);
     expect(body.foodBanks.fr.find((item: any) => item.name === "Lait").icon).toBe("milk");
-    expect(body.prizes).toEqual(PRIZES);
+    expect(body.unlocks).toEqual(UNLOCKS);
+    expect(body.unlocks).toEqual([expect.objectContaining({ id: "feature:customTheme", price: 99, currency: "EUR" })]);
     expect(body.aisles).toEqual(AISLES);
     expect(body.foodNames.fr.drinks.length).toBeGreaterThan(0);
     expect(body.rules.suggestions.everyDays).toBeGreaterThan(0);

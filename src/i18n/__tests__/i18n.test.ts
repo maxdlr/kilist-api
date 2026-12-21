@@ -36,10 +36,10 @@ describe("picking the language", () => {
 
 describe("translating errors", () => {
   it("translates a coded error", () => {
-    const out = respond(UserError(402, "prizes.notEnough"), { "accept-language": "fr" });
-    expect(out.status).toBe(402);
-    expect(out.body.code).toBe("prizes.notEnough");
-    expect(out.body.message).toBe("Pas encore assez de points.");
+    const out = respond(UserError(409, "household.alreadyMember"), { "accept-language": "fr" });
+    expect(out.status).toBe(409);
+    expect(out.body.code).toBe("household.alreadyMember");
+    expect(out.body.message).toBe("Tu fais déjà partie de ce foyer.");
   });
 
   it("translates validation messages and leads with the first one", () => {
@@ -52,8 +52,8 @@ describe("translating errors", () => {
   });
 
   it("hides developer errors behind a translated generic message", () => {
-    const out = respond(ApiError("ShopList id is required"), { "accept-language": "fr" });
+    const out = respond(ApiError("Food id is required"), { "accept-language": "fr" });
     expect(out.body.message).toBe("Un problème est survenu. Réessaie.");
-    expect(out.body.error.detail).toBe("ShopList id is required");
+    expect(out.body.error.detail).toBe("Food id is required");
   });
 });

@@ -11,7 +11,7 @@ const readEmailTemplate = async ({ params, query }: Request, res: Response) => {
 
   const lang = isLang(query.lang) ? query.lang : DEFAULT_LANG;
 
-  return res.status(200).json({ id, lang, ...renderPreview(id, lang, query.skin) });
+  return res.status(200).json({ id, lang, ...renderPreview(id, lang) });
 };
 
 export default readEmailTemplate;

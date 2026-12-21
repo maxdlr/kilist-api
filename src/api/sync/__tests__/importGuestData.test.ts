@@ -1,13 +1,8 @@
-import getMostLikelyNextFoods from "@/api/frequencies/services/getMostLikelyNextFood";
-import ticketBalance from "@/api/prizes/services/ticketBalance";
 import createUser from "@/api/users/services/createUser";
 import findUser from "@/api/users/services/findUser";
 import getSwipeGame from "@/api/swipe-list/services/getSwipeGame";
-import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
 import ListEntity from "@/entities/ListEntity";
-import ShopListEntity from "@/entities/ShopListEntity";
-import UnlockEntity from "@/entities/UnlockEntity";
 import UserEntity from "@/entities/UserEntity";
 import FoodRepository from "@/repositories/FoodRepository";
 import ListRepository from "@/repositories/ListRepository";
@@ -41,25 +36,8 @@ const guestData = (overrides: Partial<GuestData> = {}): GuestData => ({
     { id: -4, name: "Jam", inStockScore: 0.5, onList: true },
     { id: -5, name: "Removed", inStockScore: 1, onList: false },
   ],
-  frequencies: [
-    { foodId: -2, nextFoodId: -3, count: 40 },
-    { foodId: -2, nextFoodId: -4, count: 3 },
-  ],
   playedAt: [ago(300), ago(200), ago(1)],
-  runs: [
-    {
-      startFoodIds: [-2, -3],
-      boughtFoodIds: [-3],
-      buyLog: [{ foodId: -3, at: ago(10) }],
-      startedAt: ago(10),
-      createdAt: ago(10),
-      endedAt: ago(10),
-    },
-  ],
-  balance: 12345,
-  ownedPrizes: ["skin:roast", "skin:unknown"],
-  recentSwipes: [{ foodId: -2, at: ago(0.5) }],
-  skin: "roast",
+  runs: [{ buyLog: [{ foodId: -3, at: ago(20) }] }],
   language: "fr",
   ...overrides,
 });
@@ -103,35 +81,6 @@ describe("importing a guest's phone", () => {
     expect(await foodNamed("Removed")).toBeTruthy();
   });
 
-  it("keeps the learned store order", async () => {
-    await run(guestData({ runs: [] }));
-
-    const [butter, cheese] = await Promise.all([foodNamed("Butter"), foodNamed("Cheese")]);
-    await FoodRepository.update(cheese.id, { inStockScore: 0.2 });
-    expect(await getMostLikelyNextFoods(butter.id, 1)).toEqual([cheese.id]);
-  });
-
-  it("scales very long store-order history without changing the favourite", async () => {
-    await run(
-      guestData({
-        runs: [],
-        frequencies: [
-          { foodId: -2, nextFoodId: -3, count: 900 },
-          { foodId: -2, nextFoodId: -4, count: 100 },
-        ],
-      }),
-    );
-
-    const [butter, cheese] = await Promise.all([foodNamed("Butter"), foodNamed("Cheese")]);
-    await FoodRepository.update(cheese.id, { inStockScore: 0.2 });
-    expect(await getMostLikelyNextFoods(butter.id, 1)).toEqual([cheese.id]);
-    const rows = await AppDataSource.manager.query(
-      "SELECT COUNT(*) AS n FROM frequencies WHERE foodId = ?",
-      [butter.id],
-    );
-    expect(Number(rows[0].n)).toBeLessThanOrEqual(101);
-  });
-
   it("keeps days played and the level", async () => {
     await run(guestData());
 
@@ -140,43 +89,26 @@ describe("importing a guest's phone", () => {
     expect(game.playedToday).toBe(false);
   });
 
-  it("keeps finished shop runs and their purchase dates", async () => {
+  it("keeps purchase dates, including those of older builds' shop runs", async () => {
     await run(guestData());
 
-    const runs = await AppDataSource.manager.find(ShopListEntity, {
-      where: { household: { id: user.household.id } },
-      relations: { boughtFoods: true, startFoods: true, user: true },
-    });
-    expect(runs).toHaveLength(1);
-    expect((runs[0]!.boughtFoods as FoodEntity[]).map((food) => food.name)).toEqual(["Cheese"]);
-    expect(runs[0]!.user?.id).toBe(user.id);
     const cheese = await foodNamed("Cheese");
-    expect(runs[0]!.buyLog?.[0]?.foodId).toBe(cheese.id);
-  });
-
-  it("imports the full ticket balance with no cap, and valid unlocks", async () => {
-    await run(guestData());
-
-    expect(await ticketBalance(user.id)).toBe(12345);
-    const unlocks = await AppDataSource.manager.find(UnlockEntity, { where: { user: { id: user.id } } });
-    expect(unlocks.map((unlock) => unlock.prizeId)).toEqual(["skin:roast"]);
+    const daysAgo = cheese.boughtDates!.map((date) => Math.round((Date.now() - Date.parse(date)) / (24 * 3600000)));
+    expect(daysAgo).toEqual([20, 10]);
   });
 
   it("only applies preferences at signup", async () => {
     await run(guestData());
     expect((await findUser({ id: user.id })).language).toBeNull();
 
-    await run(guestData({ importId: "guest-2", foods: [], balance: 0 }), { withPreferences: true });
-    const after = await findUser({ id: user.id });
-    expect(after.language).toBe("fr");
-    expect(after.skin).toBe("roast");
+    await run(guestData({ importId: "guest-2", foods: [] }), { withPreferences: true });
+    expect((await findUser({ id: user.id })).language).toBe("fr");
   });
 
   it("can be retried safely after a lost response", async () => {
     expect(await run(guestData())).toBe(true);
     expect(await run(guestData())).toBe(false);
 
-    expect(await ticketBalance(user.id)).toBe(12345);
     expect(await FoodRepository.countBy({ household: { id: user.household.id } })).toBe(4);
   });
 
@@ -186,7 +118,6 @@ describe("importing a guest's phone", () => {
     ).rejects.toMatchObject({ status: 400 });
 
     expect(await FoodRepository.countBy({ household: { id: user.household.id } })).toBe(0);
-    expect(await ticketBalance(user.id)).toBe(0);
   });
 });
 

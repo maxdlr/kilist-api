@@ -2,11 +2,8 @@ export const COUNTERS = [
   "foods",
   "rounds",
   "cards",
-  "runs",
-  "suggestionsTaken",
   "errors",
   "gatesHousehold",
-  "gatesVersus",
   "signups",
   "signupsAfterGate",
 ] as const;
@@ -17,7 +14,6 @@ export type InstallStatInput = {
   appVersion: string;
   platform: string;
   guest: boolean;
-  skin: string;
 } & Record<(typeof COUNTERS)[number], number>;
 
 export const RETENTION_DAYS = 400;
@@ -47,7 +43,6 @@ export const parseInstallStat = (raw: unknown, installId: unknown): InstallStatI
     appVersion: text(entry.appVersion, 32),
     platform: text(entry.platform, 16),
     guest: entry.guest !== false,
-    skin: text(entry.skin, 32),
     ...counters,
   };
 };

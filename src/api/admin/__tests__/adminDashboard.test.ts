@@ -7,7 +7,7 @@ import FoodEntity from "@/entities/FoodEntity";
 import HouseholdEntity from "@/entities/HouseholdEntity";
 import ListEntity from "@/entities/ListEntity";
 import UnlockEntity from "@/entities/UnlockEntity";
-import UserEntity, { DEFAULT_SKIN } from "@/entities/UserEntity";
+import UserEntity from "@/entities/UserEntity";
 import { AppDataSource } from "@/services/database/datasource";
 import serviceErrorHandler from "@/services/serviceErrorHandlers";
 import wrapRoutesHandlers from "@/services/wrapRoutesHandlers";
@@ -81,40 +81,19 @@ describe("admin users", () => {
     expect(list.body.items.map((user: { username: string }) => user.username)).toEqual(["camille"]);
 
     const detail = await call("GET", `/users/${camille.id}`);
-    expect(detail.body).toMatchObject({ username: "camille", stats: { points: 0 }, household: { members: 1 } });
-    expect(detail.body.skins.find((skin: { skin: string }) => skin.skin === "roast").owned).toBe(false);
+    expect(detail.body).toMatchObject({ username: "camille", stats: { answers: 0 }, household: { members: 1 } });
+    expect(detail.body.features).toEqual([expect.objectContaining({ featureId: "feature:customTheme", owned: false })]);
   });
 
-  it("unlocks a skin as a gift and takes it back", async () => {
-    await call("POST", `/users/${camille.id}/unlocks`, { prizeId: "skin:roast" });
-    const unlock = await m().findOneByOrFail(UnlockEntity, { user: { id: camille.id }, prizeId: "skin:roast" });
+  it("gives the custom color as a gift and takes it back", async () => {
+    expect((await call("POST", `/users/${camille.id}/features`, { featureId: "feature:customTheme" })).status).toBe(201);
+    const unlock = await m().findOneByOrFail(UnlockEntity, { user: { id: camille.id }, prizeId: "feature:customTheme" });
     expect(unlock.source).toBe("gift");
-    expect((await call("POST", `/users/${camille.id}/unlocks`, { prizeId: "skin:roast" })).status).toBe(409);
+    expect((await call("POST", `/users/${camille.id}/features`, { featureId: "feature:customTheme" })).status).toBe(409);
+    expect((await call("POST", `/users/${camille.id}/features`, { featureId: "skin:roast" })).status).toBe(400);
 
-    await m().update(UserEntity, camille.id, { skin: "roast" });
-    await call("DELETE", `/users/${camille.id}/unlocks/skin:roast`);
-    expect((await fresh(camille)).skin).toBe(DEFAULT_SKIN);
-  });
-
-  it("gives premium, which opens Versus, and takes it back", async () => {
-    expect((await call("POST", `/users/${camille.id}/premium`)).status).toBe(201);
-    expect((await call("POST", `/users/${camille.id}/premium`)).status).toBe(409);
-    const detail = await call("GET", `/users/${camille.id}`);
-    expect(detail.body.premium).toMatchObject({ active: true, source: "gift" });
-    expect(detail.body.skins.find((skin: { skin: string }) => skin.skin === "versus").owned).toBe(true);
-    expect(detail.body.unlocks).toEqual([]);
-
-    await call("PUT", `/users/${camille.id}/skin`, { skin: "versus" });
-    expect((await fresh(camille)).skin).toBe("versus");
-    await call("DELETE", `/users/${camille.id}/premium`);
-    expect((await fresh(camille)).skin).toBe(DEFAULT_SKIN);
-    expect((await call("GET", `/users/${camille.id}`)).body.premium.active).toBe(false);
-    expect((await call("DELETE", `/users/${camille.id}/premium`)).status).toBe(404);
-  });
-
-  it("gives points but never below zero", async () => {
-    expect((await call("POST", `/users/${camille.id}/points`, { amount: 120, reason: "Beta tester" })).body.balance).toBe(120);
-    expect((await call("POST", `/users/${camille.id}/points`, { amount: -500 })).status).toBe(400);
+    await call("DELETE", `/users/${camille.id}/unlocks/feature:customTheme`);
+    expect(await m().countBy(UnlockEntity, { user: { id: camille.id } })).toBe(0);
   });
 
   it("never lets you remove your own admin role", async () => {
@@ -150,10 +129,10 @@ describe("admin users", () => {
   });
 
   it("logs every action", async () => {
-    await call("POST", `/users/${camille.id}/points`, { amount: 10 });
+    await call("POST", `/users/${camille.id}/features`, { featureId: "feature:customTheme" });
     const log = await m().find(AdminActionEntity, { where: { targetType: "user", targetId: camille.id } });
-    expect(log.map((entry) => entry.summary)).toEqual(["Gave 10 points to camille"]);
-    expect((await call("GET", "/actions")).body[0].summary).toBe("Gave 10 points to camille");
+    expect(log.map((entry) => entry.summary)).toEqual(["Gave customTheme to camille"]);
+    expect((await call("GET", "/actions")).body[0].summary).toBe("Gave customTheme to camille");
   });
 });
 
@@ -201,17 +180,13 @@ describe("admin foods and lists", () => {
     expect(detail.body.lists.map((list: { isMain: boolean }) => list.isMain)).toEqual([true]);
   });
 
-  it("resets a score and clears next time", async () => {
+  it("resets a score", async () => {
     const food = await addFood("Lait");
     await createFoodHistory({ foodId: food.id, isInStock: false, userId: camille.id });
     await updateFoodInStockScore(food.id);
-    await m().update(FoodEntity, food.id, { snoozedUntil: new Date(Date.now() + 86400000) });
 
     await call("POST", `/foods/${food.id}/reset-score`);
-    await call("POST", `/foods/${food.id}/unsnooze`);
-    const after = await m().findOneByOrFail(FoodEntity, { id: food.id });
-    expect(after.inStockScore).toBe(1);
-    expect(after.snoozedUntil).toBeNull();
+    expect((await m().findOneByOrFail(FoodEntity, { id: food.id })).inStockScore).toBe(1);
   });
 
   it("matches the icon again on rename, and in bulk", async () => {
@@ -239,14 +214,6 @@ describe("admin foods and lists", () => {
     expect(mine.body.items[0].icon).toBe("pineapple");
   });
 
-  it("switches a user's skin only to one they own, and can unlock and wear at once", async () => {
-    expect((await call("PUT", `/users/${camille.id}/skin`, { skin: "versus" })).status).toBe(400);
-    await call("PUT", `/users/${camille.id}/skin`, { skin: "calm" });
-    expect((await fresh(camille)).skin).toBe("calm");
-    await call("POST", `/users/${camille.id}/unlocks`, { prizeId: "skin:versus", wear: true });
-    expect((await fresh(camille)).skin).toBe("versus");
-  });
-
   it("manages lists without losing the main one", async () => {
     const food = await addFood("Café");
     const own = await fresh(camille);
@@ -272,6 +239,6 @@ describe("admin stats", () => {
     expect(stats.body.growth).toMatchObject({ users: 2, newUsers: 2, households: 2 });
     expect(stats.body.growth.languages).toMatchObject({ fr: 1, phone: 1 });
     expect(stats.body.growth.signups).toHaveLength(30);
-    expect(stats.body.business.unlocks.map((row: { skin: string }) => row.skin)).toEqual(["roast", "versus"]);
+    expect(stats.body.business.unlocks.map((row: { feature: string }) => row.feature)).toEqual(["customTheme"]);
   });
 });

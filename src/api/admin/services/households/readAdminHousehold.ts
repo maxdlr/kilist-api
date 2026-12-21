@@ -1,7 +1,5 @@
 import FoodEntity from "@/entities/FoodEntity";
 import ListEntity from "@/entities/ListEntity";
-import RaceEntity from "@/entities/RaceEntity";
-import ShopListEntity from "@/entities/ShopListEntity";
 import UserEntity from "@/entities/UserEntity";
 import HouseholdRepository from "@/repositories/HouseholdRepository";
 import findManager from "@/utils/findManager";
@@ -14,15 +12,11 @@ import loadHousehold from "./loadHousehold";
 const readAdminHousehold = async (id: number, manager?: EntityManager) => {
   const m = findManager(HouseholdRepository, manager);
   const household = await loadHousehold(id, m);
-  const [members, lists, foods, needed, trips, lastTrip, races, lastRace, lastActive] = await Promise.all([
+  const [members, lists, foods, needed, lastActive] = await Promise.all([
     m.find(UserEntity, { where: { household: { id } }, order: { id: "ASC" } }),
     m.find(ListEntity, { where: { household: { id } }, relations: { foods: true }, order: { id: "ASC" } }),
     m.count(FoodEntity, { where: { household: { id } } }),
     m.count(FoodEntity, { where: { household: { id }, inStockScore: LessThan(NEEDED_BELOW) } }),
-    m.count(ShopListEntity, { where: { household: { id } } }),
-    m.findOne(ShopListEntity, { where: { household: { id } }, order: { createdAt: "DESC" } }),
-    m.count(RaceEntity, { where: { household: { id } } }),
-    m.findOne(RaceEntity, { where: { household: { id } }, order: { createdAt: "DESC" } }),
     lastActiveByHousehold([id], m),
   ]);
 
@@ -36,8 +30,6 @@ const readAdminHousehold = async (id: number, manager?: EntityManager) => {
     lists: lists.map((list) => ({ id: list.id, title: list.title, isMain: list.isMain, foods: list.foods.length })),
     foods,
     needed,
-    trips: { count: trips, last: lastTrip?.createdAt ?? null },
-    races: { count: races, last: lastRace?.createdAt ?? null },
     actions: await recentActions("household", id, m),
   };
 };

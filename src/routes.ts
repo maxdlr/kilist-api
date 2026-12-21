@@ -1,20 +1,14 @@
 import { Router } from "express";
 import userRoutes from "./api/users/routes/index";
-import dashboardRoutes from "./api/dashboard/routes/index";
 import listsRoutes from "./api/lists/routes/index";
 import foodsRoutes from "./api/foods/routes/index";
-import shopListRoutes from "./api/shop-list/routes/index";
 import swipeListRoutes from "./api/swipe-list/routes/index";
 import foodHistoriesRoutes from "./api/foodHistories/routes/index";
 import householdsRoutes from "./api/households/routes/index";
 import foodBankRoutes from "./api/food-bank/routes/index";
-import prizesRoutes from "./api/prizes/routes/index";
 import adminRoutes from "./api/admin/routes/index";
-import versusRoutes from "./api/versus/routes/index";
 import emailRoutes from "./api/emails/routes/index";
 import syncRoutes from "./api/sync/routes/index";
-import specialListRoutes from "./api/special-lists/routes/index";
-import specialListWebRoutes from "./api/special-lists/routes/web";
 import catalogRoutes from "./api/catalog/routes/index";
 import productRoutes from "./api/products/routes/index";
 import installStatsRoutes from "./api/installStats/routes/index";
@@ -22,7 +16,6 @@ import newsRoutes from "./api/news/routes/index";
 import deviceRoutes from "./api/push/routes/devices";
 import getMe from "./api/auth/controllers/getMe";
 import editMyLanguage from "./api/auth/controllers/editMyLanguage";
-import editMySkin from "./api/auth/controllers/editMySkin";
 import editMyUsername from "./api/auth/controllers/editMyUsername";
 import logIn from "./api/auth/controllers/logIn";
 import logInWithGoogle from "./api/auth/controllers/logInWithGoogle";
@@ -57,7 +50,6 @@ router.post("/password/forgot", codeLimit, forgotPassword);
 router.post("/password/reset", codeLimit, resetPassword);
 
 router.get("/me", authenticate, getMe);
-router.put("/me/skin", authenticate, editMySkin);
 router.put("/me/language", authenticate, editMyLanguage);
 router.put("/me/username", authenticate, editMyUsername);
 router.post("/me/email/code", codeLimit, authenticate, sendEmailCode);
@@ -71,8 +63,6 @@ router.use("/lists", listsRoutes);
 
 router.use("/foods", foodsRoutes);
 
-router.use("/shop-list", shopListRoutes);
-
 router.use("/swipe-list", swipeListRoutes);
 
 router.use("/food-histories", foodHistoriesRoutes);
@@ -81,19 +71,9 @@ router.use("/households", householdsRoutes);
 
 router.use("/food-bank", foodBankRoutes);
 
-router.use("/dashboard", dashboardRoutes);
-
-router.use("/prizes", prizesRoutes);
-
 router.use("/admin", adminRoutes);
 
-router.use("/versus", versusRoutes);
-
 router.use("/sync", syncRoutes);
-
-router.use("/special-lists", specialListRoutes);
-
-router.use("/p", specialListWebRoutes);
 
 if (process.env.NODE_ENV !== "production") {
   router.use("/emails", emailRoutes);

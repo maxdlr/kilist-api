@@ -3,13 +3,12 @@ import { FOOD_ICON_ALIASES } from "@/api/food-bank/foodIconAliases";
 import calculateInStockScore from "@/api/foodHistories/services/calculateInStockScore";
 import FoodEntity from "@/entities/FoodEntity";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
-import FrequencyEntity from "@/entities/FrequencyEntity";
 import HouseholdEntity from "@/entities/HouseholdEntity";
 import ListEntity from "@/entities/ListEntity";
 import UserEntity from "@/entities/UserEntity";
 import ListRepository from "@/repositories/ListRepository";
 import ensureAdminUser from "@/services/ensureAdminUser";
-import { makeFakeUsers, makeShoppingRoute } from "@/services/fakeUsers";
+import { makeFakeUsers } from "@/services/fakeUsers";
 import generateJoinCode from "@/utils/generateJoinCode";
 import { randomElement } from "@/helpers/random";
 import { faker } from "@faker-js/faker";
@@ -121,26 +120,6 @@ const makeFoodHistories = async (
   return await manager.save(histories);
 };
 
-const makeFrequencies = async (
-  manager: EntityManager,
-  household: HouseholdEntity,
-  count: number = 20,
-): Promise<void> => {
-  const foods = await manager.getRepository(FoodEntity).find();
-  const frequencies = manager.create(
-    FrequencyEntity,
-    Array.from({ length: count }).map(() => {
-      const frequency = {
-        food: randomElement(foods),
-        nextBoughtFood: randomElement(foods),
-        household,
-      };
-      return frequency;
-    }),
-  );
-  await manager.save(FrequencyEntity, frequencies);
-};
-
 // --- Public API ---
 
 export const loadFixtures = async (): Promise<void> => {
@@ -160,8 +139,6 @@ export const loadFixtures = async (): Promise<void> => {
 
     await makeFoods(manager, household, randomInt(20, 400));
     await makeFoodHistories(manager);
-    await makeFrequencies(manager, household, randomInt(50, 1000));
-    await makeShoppingRoute(manager, household, await manager.getRepository(FoodEntity).find());
 
     const foodsWithHistories = await manager.getRepository(FoodEntity).find({
       relations: ["foodHistories"],

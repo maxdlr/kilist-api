@@ -1,11 +1,11 @@
-import { PRIZES } from "@/api/prizes/catalog";
+import { RULES } from "@/api/catalog/rules";
 import AdminActionEntity from "@/entities/AdminActionEntity";
 import FoodEntity from "@/entities/FoodEntity";
 import HouseholdEntity from "@/entities/HouseholdEntity";
 import ListEntity from "@/entities/ListEntity";
 import Fuse from "fuse.js";
 
-export const NEEDED_BELOW = 0.375;
+export const NEEDED_BELOW = RULES.shop.buyBelow;
 export const PAGE_SIZE = 50;
 
 export const idOf = (value: unknown, name = "id") => {
@@ -27,9 +27,6 @@ export const pageOf = (query: Record<string, unknown>) => {
   const offset = Math.max(0, Number(query.offset) || 0);
   return { offset, limit: PAGE_SIZE };
 };
-
-export const SKIN_PRIZES = PRIZES.filter((prize) => prize.kind === "skin");
-export const skinName = (skin: string) => skin.charAt(0).toUpperCase() + skin.slice(1);
 
 export const householdLabel = (household: HouseholdEntity) => household.name || `Household ${household.id}`;
 export const foodLabel = (food: FoodEntity) => `${food.name} (${food.household?.name || `household ${food.household?.id}`})`;

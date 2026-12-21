@@ -15,11 +15,6 @@ export const wordBlock = (word: string, theme: EmailTheme): EmailBlock => ({
   text: word,
 });
 
-export const skinNameBlock = (name: string, theme: EmailTheme): EmailBlock => ({
-  html: `<div class="k-skin" style="font-family:${theme.displayFont};font-size:60px;line-height:1.05;font-weight:400;color:${theme.accent};">${escapeHtml(name)}</div>`,
-  text: name,
-});
-
 const avatar = (initial: string | null, filled: boolean, theme: EmailTheme) => {
   const look = initial === null
     ? `border:${theme.stroke}px dashed ${theme.ink};`

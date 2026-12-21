@@ -1,5 +1,5 @@
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
-import FrequencyRepository from "@/repositories/FrequencyRepository";
+import FoodHistoryRepository from "@/repositories/FoodHistoryRepository";
 import findManager from "@/utils/findManager";
 import { EntityManager, FindOptionsWhere } from "typeorm";
 import findFoodHistory from "./findFoodHistory";
@@ -8,12 +8,12 @@ const removeFoodHistories = async (
   where: FindOptionsWhere<FoodHistoryEntity>,
   manager?: EntityManager,
 ) => {
-  const m = findManager(FrequencyRepository, manager);
+  const m = findManager(FoodHistoryRepository, manager);
 
   const foundFoodHistory = await findFoodHistory(where, m);
 
   if (!foundFoodHistory) {
-    throw ServiceError("Frequency not found");
+    throw ServiceError("Food history not found");
   }
 
   await m.delete(FoodHistoryEntity, foundFoodHistory.id);

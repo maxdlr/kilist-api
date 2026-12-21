@@ -85,19 +85,10 @@ describe("rendering", () => {
     ).not.toContain(line);
   });
 
-  it("dresses every other email in Calm", () => {
-    for (const id of IDS.filter((id) => id !== "skinUnlock")) {
+  it("dresses every email in Calm", () => {
+    for (const id of IDS) {
       expect(render(id).html).toContain("background:#F6F4EF");
     }
-  });
-
-  it("dresses the skin unlock in the unlocked skin", () => {
-    const versus = render("skinUnlock");
-    const roast = renderEmail("skinUnlock", { ...PREVIEWS.skinUnlock, skin: "roast" }, "en", settings);
-
-    expect(versus.html).toContain("#16122E");
-    expect(roast.html).toContain("#D7FF3E");
-    expect(roast.subject).toBe(en.skinUnlock.roast.subject);
   });
 
   it("always offers to unsubscribe from release updates", () => {
@@ -138,18 +129,17 @@ describe("previews", () => {
     for (const id of IDS) {
       expect(out.body).toContain(`/emails/preview/${id}?lang=fr`);
     }
-    expect(out.body).toContain("skin=roast");
   });
 
-  it("shows the requested email, language and skin", async () => {
+  it("shows the requested email and language", async () => {
     const { out, res } = respond();
 
     await readEmailPreview(
-      { params: { id: "skinUnlock" }, query: { lang: "fr", skin: "roast" } } as unknown as Request,
+      { params: { id: "memberLeft" }, query: { lang: "fr" } } as unknown as Request,
       res,
     );
 
-    expect(out.body).toContain(fr.skinUnlock.roast.button);
+    expect(out.body).toContain(fr.memberLeft.button);
   });
 
   it("can show the plain-text version", async () => {

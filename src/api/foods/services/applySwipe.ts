@@ -1,10 +1,9 @@
 import createFoodHistory from "@/api/foodHistories/services/createFoodHistory";
-import awardSwipe from "@/api/prizes/services/awardSwipe";
-import joinOpenShopList from "@/api/shop-list/services/joinOpenShopList";
 import { RULES } from "@/api/catalog/rules";
 import FoodHistoryEntity from "@/entities/FoodHistoryEntity";
 import { Between, EntityManager } from "typeorm";
 import findFood from "./findFood";
+import recordRestock from "./recordRestock";
 
 const applySwipe = async (
   {
@@ -13,7 +12,6 @@ const applySwipe = async (
     foodId,
     isInStock,
     at,
-    withReward,
     replay = false,
   }: {
     replay?: boolean;
@@ -22,7 +20,6 @@ const applySwipe = async (
     foodId: number;
     isInStock: boolean | null;
     at: Date;
-    withReward: boolean;
   },
   m: EntityManager,
 ): Promise<void> => {
@@ -44,11 +41,8 @@ const applySwipe = async (
     });
   }
 
+  if (isInStock === true) await recordRestock(food, at, m);
   await createFoodHistory({ foodId, isInStock, userId, at }, m);
-  if (isInStock === false) await joinOpenShopList(householdId, foodId, m);
-  if (withReward && !replay) {
-    await awardSwipe(userId, foodId, m, at);
-  }
 };
 
 export default applySwipe;

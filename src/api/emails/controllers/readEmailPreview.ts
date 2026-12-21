@@ -10,7 +10,7 @@ const readEmailPreview = async ({ params, query }: Request, res: Response) => {
   }
 
   const lang = isLang(query.lang) ? query.lang : DEFAULT_LANG;
-  const email = renderPreview(id, lang, query.skin);
+  const email = renderPreview(id, lang);
 
   if (query.format === "text") {
     return res.status(200).type("text/plain").send(`Subject: ${email.subject}\n\n${email.text}`);

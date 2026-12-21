@@ -1,5 +1,5 @@
 import findFoodSwipes from "@/api/foods/services/findFoodSwipes";
-import createShopList from "@/api/shop-list/services/createShopList";
+import { RULES } from "@/api/catalog/rules";
 import createUser from "@/api/users/services/createUser";
 import FoodRepository from "@/repositories/FoodRepository";
 import ListRepository from "@/repositories/ListRepository";
@@ -84,6 +84,6 @@ describe("addFood", () => {
     const swipes = await findFoodSwipes(user.household.id, { take: 10 });
     expect(swipes.map(({ id }) => id)).toContain(food.id);
 
-    expect(await createShopList(user.household.id)).toBeNull();
+    expect(food.inStockScore).toBeGreaterThanOrEqual(RULES.shop.buyBelow);
   });
 });

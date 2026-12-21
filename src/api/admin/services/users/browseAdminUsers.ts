@@ -23,7 +23,6 @@ const browseAdminUsers = async (query: Record<string, unknown>, manager?: Entity
     );
   }
   if (query.admin === "1") qb.andWhere("user.type = 'admin'");
-  if (typeof query.skin === "string" && query.skin) qb.andWhere("user.skin = :skin", { skin: query.skin });
   if (query.language === "auto") qb.andWhere("user.language IS NULL");
   else if (isLang(query.language)) qb.andWhere("user.language = :language", { language: query.language });
   if (query.householdId) qb.andWhere("household.id = :householdId", { householdId: Number(query.householdId) });
@@ -38,7 +37,6 @@ const browseAdminUsers = async (query: Record<string, unknown>, manager?: Entity
       username: user.username,
       email: user.email,
       type: user.type,
-      skin: user.skin,
       language: user.language,
       deviceLanguage: user.deviceLanguage,
       household: user.household ? { id: user.household.id, name: user.household.name ?? null } : null,

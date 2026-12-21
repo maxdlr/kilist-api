@@ -17,7 +17,7 @@ describe("afterCommit", () => {
     await expect(
       doTransaction(async (m) => {
         afterCommit(m, task);
-        throw UserError(400, "specialLists.invalid");
+        throw UserError(400, "validation.name.required");
       }),
     ).rejects.toMatchObject({ status: 400 });
     expect(task).not.toHaveBeenCalled();

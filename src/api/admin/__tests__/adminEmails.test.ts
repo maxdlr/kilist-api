@@ -71,12 +71,18 @@ describe("admin emails", () => {
     }
   });
 
-  it("lists every template, with one per unlockable skin", async () => {
+  it("lists every template", async () => {
     const { body } = await call("GET", "/emails/templates");
 
-    expect(body).toHaveLength(12);
-    expect(body).toContainEqual(expect.objectContaining({ id: "skinUnlock", skin: "roast" }));
-    expect(body).toContainEqual(expect.objectContaining({ id: "passwordReset", skin: null }));
+    expect(body.map((template: { id: string }) => template.id)).toEqual([
+      "passwordReset",
+      "signupConfirm",
+      "memberJoined",
+      "accountDeleted",
+      "releaseUpdate",
+      "memberLeft",
+      "purchaseConfirm",
+    ]);
   });
 
   it("shows a template in the chosen language", async () => {
